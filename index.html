@@ -9,16 +9,18 @@
         * { box-sizing: border-box; }
         body {
             min-height: 100vh;
+            min-height: 100svh;
             margin: 0;
             display: grid;
             place-items: center;
-            padding: 24px;
+            padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+                     max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
             color: #fff;
             background: radial-gradient(circle at center, #1d3557 0%, #0b132b 100%);
             font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             text-align: center;
         }
-        main { max-width: 680px; }
+        main { width: 100%; max-width: 680px; }
         h1 { margin: 0 0 12px; color: #ffb703; font-size: clamp(2rem, 7vw, 3.5rem); }
         p { margin: 0 0 28px; line-height: 1.6; }
         a {
@@ -37,7 +39,7 @@
     <main>
         <h1>Petualangan Bima</h1>
         <p>Jelajahi keberagaman budaya Indonesia dalam Game Edukasi Kebhinnekaan.</p>
-        <a href="./v.05%20beta.html">Mulai Bermain</a>
+        <a href="./v.05%20beta.html">Ayo Berpetualang</a>
     </main>
 </body>
 </html>
