@@ -33,6 +33,7 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
+            min-height: 100dvh;
             overflow: hidden;
             color: var(--dark);
         }
@@ -42,6 +43,8 @@
             position: relative;
             width: min(100vw, calc(100vh * (16 / 9)));
             height: min(100vh, calc(100vw * (9 / 16)));
+            width: min(100vw, calc(100dvh * (16 / 9)));
+            height: min(100dvh, calc(100vw * (9 / 16)));
             max-width: 1080px;
             max-height: 608px;
             background: #14213d;
@@ -2589,6 +2592,8 @@ class Game {
     constructor() {
         this.canvas = document.getElementById('gameCanvas');
         this.ctx = this.canvas.getContext('2d');
+        this.wrapper = document.getElementById('game-wrapper');
+        this.viewportRefreshFrame = null;
 
         this.state = 'SPLASH';
         this.currentLevelIndex = 0;
@@ -2615,11 +2620,54 @@ class Game {
         this.museum = new Museum(this);
         this.level = null;
 
+        this.bindViewportEvents();
         this.bindEvents();
         this.startSplashSequence();
 
         this.loop = this.loop.bind(this);
         requestAnimationFrame(this.loop);
+    }
+
+    bindViewportEvents() {
+        const refresh = () => {
+            if (this.viewportRefreshFrame) {
+                cancelAnimationFrame(this.viewportRefreshFrame);
+            }
+
+            this.viewportRefreshFrame = requestAnimationFrame(() => {
+                this.viewportRefreshFrame = requestAnimationFrame(() => {
+                    this.viewportRefreshFrame = null;
+                    const viewport = window.visualViewport;
+                    this.updateViewportLayout(
+                        viewport ? viewport.width : window.innerWidth,
+                        viewport ? viewport.height : window.innerHeight
+                    );
+                });
+            });
+        };
+
+        window.addEventListener('resize', refresh, { passive: true });
+        window.addEventListener('orientationchange', refresh);
+        window.addEventListener('focus', refresh);
+        window.addEventListener('pageshow', refresh);
+        document.addEventListener('fullscreenchange', refresh);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refresh();
+        });
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', refresh, { passive: true });
+        }
+
+        refresh();
+    }
+
+    updateViewportLayout(width, height) {
+        if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return;
+
+        const scale = Math.min(width / this.canvas.width, height / this.canvas.height, 1);
+        this.wrapper.style.width = `${this.canvas.width * scale}px`;
+        this.wrapper.style.height = `${this.canvas.height * scale}px`;
     }
 
     startSplashSequence() {
@@ -2812,7 +2860,7 @@ class Game {
         this.diversityKnowledgeScore = 0;
 
         // Otomatis Fullscreen & Kunci Landscape saat dimainkan di ponsel
-        const wrapper = document.getElementById('game-wrapper');
+        const wrapper = this.wrapper;
         if (window.innerWidth <= 920 && wrapper.requestFullscreen) {
             wrapper.requestFullscreen().then(() => {
                 if (screen.orientation && screen.orientation.lock) {
