@@ -192,6 +192,17 @@
             gap: 5px;
         }
 
+        .hud-lives {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .hud-life-lost {
+            filter: grayscale(1);
+            opacity: 0.35;
+        }
+
         .hud-level-pill {
             background: var(--gold);
             color: var(--dark);
@@ -761,7 +772,13 @@
     <!-- HUD (Head-Up Display) -->
     <div id="hud" class="hidden">
         <div class="hud-group">
-            <div class="hud-badge">❤️ Nyawa: <span id="hud-lives">3</span></div>
+            <div class="hud-badge">
+                <span class="hud-lives" id="hud-lives" role="img" aria-label="3 nyawa">
+                    <span aria-hidden="true">❤️</span>
+                    <span aria-hidden="true">❤️</span>
+                    <span aria-hidden="true">❤️</span>
+                </span>
+            </div>
             <div class="hud-badge">🪙 Coin Budaya: <span id="hud-coins">0</span></div>
             <div class="hud-badge">🤝 Kebhinnekaan: <span id="hud-bhinneka">0</span></div>
         </div>
@@ -785,12 +802,12 @@
 
     <!-- Kontrol Navigasi Sentuh untuk Ponsel -->
     <div id="mobile-controls" class="hidden">
+        <div class="touch-group">
+            <button class="touch-btn touch-btn-jump" id="btn-touch-jump" aria-label="Lompat">LOMPAT</button>
+        </div>
         <div class="touch-group touch-direction-group">
             <button class="touch-btn" id="btn-touch-left" aria-label="Kiri">◀</button>
             <button class="touch-btn" id="btn-touch-right" aria-label="Kanan">▶</button>
-        </div>
-        <div class="touch-group">
-            <button class="touch-btn touch-btn-jump" id="btn-touch-jump" aria-label="Lompat">LOMPAT</button>
         </div>
     </div>
 
@@ -2823,7 +2840,11 @@ class Game {
     }
 
     updateHUD() {
-        document.getElementById('hud-lives').textContent = this.lives;
+        const livesDisplay = document.getElementById('hud-lives');
+        Array.from(livesDisplay.children).forEach((heart, index) => {
+            heart.classList.toggle('hud-life-lost', index >= this.lives);
+        });
+        livesDisplay.setAttribute('aria-label', `${Math.max(0, this.lives)} dari 3 nyawa tersisa`);
         document.getElementById('hud-coins').textContent = this.coins;
         document.getElementById('hud-bhinneka').textContent = this.bhinnekaPoints;
         document.getElementById('hud-level').textContent = this.level ? `${this.level.name} (${this.level.difficultyLabel.split(' ')[1]})` : '';
