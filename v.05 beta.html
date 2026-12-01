@@ -696,7 +696,7 @@
         /* Toast Notifikasi Edukasi */
         #toast {
             position: absolute;
-            bottom: 22px;
+            top: 58px;
             left: 50%;
             transform: translateX(-50%);
             background: rgba(20, 33, 61, 0.95);
@@ -749,6 +749,7 @@
             <button class="hud-btn-pause" id="btn-hud-pause" title="Pause (ESC)">⏸</button>
         </div>
     </div>
+    <div id="toast">Informasi Budaya</div>
 
     <!-- Peringatan Putar Layar Jika HP Posisi Berdiri (Portrait) -->
     <div id="rotate-warning">
@@ -769,9 +770,6 @@
             <button class="touch-btn touch-btn-jump" id="btn-touch-jump" aria-label="Lompat">LOMPAT</button>
         </div>
     </div>
-
-    <!-- Notifikasi Singkat di Bawah Layar -->
-    <div id="toast">Informasi Budaya</div>
 
     <!-- ======================================================================
          1. SPLASH SCREEN PENGEMBANG (Otomatis ke Tampilan Depan setelah 4 detik)
@@ -1582,6 +1580,7 @@ class DialogueSystem {
     constructor(game) {
         this.game = game;
         this.activeNPC = null;
+        this.pendingToast = null;
     }
 
     open(npc) {
@@ -1637,6 +1636,7 @@ class DialogueSystem {
             feedbackBox.className = 'feedback-bad';
             feedbackBox.innerHTML = `⚠️ <strong>+${choice.bhinnekaPoints} Poin Kebhinnekaan.</strong><br>${choice.feedback}`;
         }
+        this.pendingToast = `${choice.isPositive ? '✅' : '⚠️'} +${choice.bhinnekaPoints} Poin Kebhinnekaan${choice.isPositive ? '!' : '.'}`;
 
         feedbackBox.classList.remove('hidden');
         nextBtn.classList.remove('hidden');
@@ -1646,6 +1646,10 @@ class DialogueSystem {
     close() {
         this.game.showOverlay(null);
         this.game.state = 'PLAYING';
+        if (this.pendingToast) {
+            this.game.showToast(this.pendingToast);
+            this.pendingToast = null;
+        }
     }
 }
 
