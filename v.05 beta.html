@@ -1,0 +1,3000 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Game Edukasi Kebhinnekaan Indonesia - Gupran Syeh, S.Pd.</title>
+    <style>
+        /* ==========================================================================
+           CSS3 STYLING & UI/UX DESIGN (STANDAR GAME EDUKASI MODERN)
+           ========================================================================== */
+        :root {
+            --primary: #d90429;       /* Merah Nusantara */
+            --primary-dark: #9b001c;
+            --secondary: #f77f00;     /* Jingga Hangat */
+            --accent: #008080;        /* Toska Zamrud */
+            --dark: #14213d;          /* Biru Navy Elegan */
+            --light: #fdfdfd;         /* Putih Bersih */
+            --gold: #ffb703;          /* Emas Budaya */
+            --shadow: 0 15px 35px rgba(20, 33, 61, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #1d3557 0%, #0b132b 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            color: var(--dark);
+        }
+
+        /* Kontainer Utama 16:9 Responsif di Laptop maupun Ponsel */
+        #game-wrapper {
+            position: relative;
+            width: min(100vw, calc(100vh * (16 / 9)));
+            height: min(100vh, calc(100vw * (9 / 16)));
+            max-width: 1080px;
+            max-height: 608px;
+            background: #14213d;
+            border-radius: 14px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            overflow: hidden;
+            border: 3px solid var(--gold);
+        }
+
+        /* Hilangkan border & lengkungan sudut saat di layar ponsel agar penuh */
+        @media (max-width: 920px) {
+            #game-wrapper {
+                border-radius: 0;
+                border: none;
+            }
+            .hud-badge {
+                font-size: 0.72rem;
+                padding: 4px 8px;
+            }
+            .hud-level-pill {
+                font-size: 0.75rem;
+                padding: 4px 10px;
+            }
+        }
+
+        /* Peringatan Putar Layar (Saat HP Berdiri / Portrait) */
+        #rotate-warning {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #0b132b;
+            color: var(--gold);
+            z-index: 9999;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 24px;
+        }
+
+        @media screen and (max-width: 920px) and (orientation: portrait) {
+            #rotate-warning {
+                display: flex;
+            }
+        }
+
+        /* Tombol Navigasi Sentuh untuk Ponsel */
+        #mobile-controls {
+            position: absolute;
+            bottom: 18px;
+            left: 20px;
+            right: 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        @media (pointer: coarse), (max-width: 920px) {
+            #mobile-controls {
+                display: flex;
+            }
+        }
+
+        .touch-group {
+            display: flex;
+            gap: 14px;
+            pointer-events: auto;
+        }
+
+        .touch-btn {
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(4px);
+            border: 2.5px solid rgba(255, 255, 255, 0.55);
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 900;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .touch-btn:active, .touch-btn.pressed {
+            background: rgba(255, 183, 3, 0.75);
+            color: var(--dark);
+            transform: scale(0.92);
+        }
+
+        .touch-btn-jump {
+            width: 74px;
+            height: 74px;
+            font-size: 0.95rem;
+            background: rgba(217, 4, 41, 0.45);
+            border-color: var(--gold);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ==========================================================================
+           HEAD-UP DISPLAY (HUD)
+           ========================================================================== */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(to bottom, rgba(20, 33, 61, 0.92), rgba(20, 33, 61, 0));
+            color: white;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .hud-badge {
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(6px);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .hud-level-pill {
+            background: var(--gold);
+            color: var(--dark);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 800;
+            font-size: 0.92rem;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
+
+        .hud-btn-pause {
+            pointer-events: auto;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.4);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .hud-btn-pause:hover { background: var(--primary); }
+
+        /* ==========================================================================
+           OVERLAY SCREENS & TRANSISI FADE
+           ========================================================================== */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(20, 33, 61, 0.9);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            text-align: center;
+            color: var(--light);
+            z-index: 20;
+            animation: fadeIn 0.35s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* ==========================================================================
+           SPLASH SCREEN PENGEMBANG (4 DETIK)
+           ========================================================================== */
+        #screen-splash {
+            background: linear-gradient(135deg, #0b132b 0%, #1d3557 55%, #9b001c 100%);
+            z-index: 50;
+        }
+
+        .splash-box {
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid var(--gold);
+            padding: 36px 48px;
+            border-radius: 24px;
+            max-width: 680px;
+            width: 90%;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            animation: slideUp 0.6s ease;
+        }
+
+        .splash-emblem {
+            display: inline-block;
+            font-size: 2.1rem;
+            font-weight: 900;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            padding: 8px 26px;
+            margin-bottom: 14px;
+            border-radius: 50px;
+            background: linear-gradient(135deg, rgba(217, 4, 41, 0.85), rgba(20, 33, 61, 0.95));
+            border: 2px solid var(--gold);
+            color: #ffe44d;
+            text-shadow: 0 3px 0 #7f1d1d, 0 6px 15px rgba(0, 0, 0, 0.6);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+        }
+
+        .splash-title {
+            font-size: 1.9rem;
+            font-weight: 800;
+            color: var(--gold);
+            letter-spacing: 1px;
+            margin-bottom: 18px;
+            text-transform: uppercase;
+        }
+
+        .splash-meta {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 16px 22px;
+            border-radius: 14px;
+            line-height: 1.75;
+            font-size: 0.98rem;
+            color: #f1faee;
+            margin-bottom: 18px;
+        }
+
+        .splash-meta strong {
+            color: var(--gold);
+        }
+
+        .loader-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .loader-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--gold);
+            animation: loadProgress 4s linear forwards;
+        }
+
+        @keyframes loadProgress {
+            to { width: 100%; }
+        }
+
+        /* ==========================================================================
+           TAMPILAN UTAMA (MAIN MENU DENGAN COVER BERSIH + TOMBOL 3D KARTUN PRESISI)
+           ========================================================================== */
+        #screen-menu {
+            background-color: #0b132b;
+            background-image:
+                url('https://lh3.googleusercontent.com/d/1rmsRzTKgIQrX6mv5p460tSHqtX1aEJtS'),
+                linear-gradient(135deg, #1d3557 0%, #9b001c 100%);
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+            backdrop-filter: none;
+            padding: 0;
+        }
+
+        /* Posisi presisi berbasis persentase di ruang kosong tengah bawah judul */
+        .hero-menu-container {
+            position: absolute;
+            top: 47.5%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5%;
+            width: 25%;
+            height: 41%;
+            z-index: 22;
+            animation: slideUp 0.5s ease;
+        }
+
+        /* Gaya tombol kapsul 3D mengilap (Glossy Cartoon Game Button) */
+        .hero-btn {
+            position: relative;
+            width: 100%;
+            height: 29%;
+            border-radius: 999px;
+            font-size: clamp(0.85rem, 1.55vw, 1.18rem);
+            font-weight: 900;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: transform 0.16s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.16s ease, box-shadow 0.16s ease;
+            overflow: hidden;
+        }
+
+        /* Efek kilau cahaya di bagian atas tombol agar tampak 3D seperti ilustrasi */
+        .hero-btn::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 14px;
+            right: 14px;
+            height: 42%;
+            border-radius: 999px;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.05));
+            pointer-events: none;
+        }
+
+        .hero-btn:hover {
+            transform: translateY(-3px) scale(1.04);
+            filter: brightness(1.07);
+        }
+
+        .hero-btn:active {
+            transform: translateY(4px) scale(0.98);
+        }
+
+        /* Tombol 1: Emas Kuning (Sesuai warna tombol utama pada ilustrasi) */
+        .hero-btn-start {
+            background: linear-gradient(180deg, #ffe44d 0%, #ffb703 55%, #f48c06 100%);
+            border: 3px solid #fff3b0;
+            color: #4a2500;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+            box-shadow: 0 6px 0 #b85d00, 0 10px 20px rgba(0, 0, 0, 0.45);
+        }
+        .hero-btn-start:active {
+            box-shadow: 0 2px 0 #b85d00, 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Tombol 2: Biru Langit Cerah (Sesuai warna tombol kedua pada ilustrasi) */
+        .hero-btn-how {
+            background: linear-gradient(180deg, #56cfe1 0%, #0096c7 55%, #0077b6 100%);
+            border: 3px solid #caf0f8;
+            color: #ffffff;
+            text-shadow: 0 2px 3px rgba(0, 40, 85, 0.75);
+            box-shadow: 0 6px 0 #023e8a, 0 10px 20px rgba(0, 0, 0, 0.45);
+        }
+        .hero-btn-how:active {
+            box-shadow: 0 2px 0 #023e8a, 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Tombol 3: Hijau Zamrud / Merah Hangat (Sesuai tema petualangan alam) */
+        .hero-btn-exit {
+            background: linear-gradient(180deg, #52b788 0%, #2d6a4f 60%, #1b4332 100%);
+            border: 3px solid #d8f3dc;
+            color: #ffffff;
+            text-shadow: 0 2px 3px rgba(10, 40, 20, 0.8);
+            box-shadow: 0 6px 0 #143625, 0 10px 20px rgba(0, 0, 0, 0.45);
+        }
+        .hero-btn-exit:active {
+            box-shadow: 0 2px 0 #143625, 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Kredit Pengembang di Bagian Bawah Layar */
+        .dev-footer {
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95);
+            letter-spacing: 0.3px;
+            pointer-events: none;
+            z-index: 25;
+        }
+
+        /* ==========================================================================
+           KARTU UI SEKUNDER (Petunjuk, Pause, Dialog, Museum, Game Over, Menang)
+           ========================================================================== */
+        .card {
+            background: var(--light);
+            color: var(--dark);
+            padding: 28px 36px;
+            border-radius: 20px;
+            max-width: 740px;
+            width: 94%;
+            box-shadow: var(--shadow);
+            border-top: 8px solid var(--primary);
+            animation: slideUp 0.35s ease;
+            max-height: 86vh;
+            overflow-y: auto;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            color: var(--accent);
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        p {
+            line-height: 1.55;
+            margin-bottom: 14px;
+            font-size: 0.95rem;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 11px 24px;
+            font-size: 0.98rem;
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 0 var(--primary-dark);
+        }
+
+        .btn:hover { transform: translateY(-2px); background: #ef233c; }
+        .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--primary-dark); }
+
+        .btn-accent { background: var(--accent); box-shadow: 0 4px 0 #005f5f; }
+        .btn-accent:hover { background: #009999; }
+
+        .btn-gold { background: var(--gold); color: var(--dark); box-shadow: 0 4px 0 #d49600; }
+        .btn-gold:hover { background: #ffc933; }
+
+        /* Petunjuk Kontrol */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            text-align: left;
+            background: #edf2f4;
+            padding: 14px;
+            border-radius: 12px;
+            margin: 12px 0;
+            font-size: 0.88rem;
+        }
+
+        .key-cap {
+            display: inline-block;
+            background: var(--dark);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            margin-right: 4px;
+        }
+
+        /* ==========================================================================
+           DIALOGUE SYSTEM (NPC & STUDI KASUS PPKn)
+           ========================================================================== */
+        #dialog-card {
+            border-top-color: var(--accent);
+            text-align: left;
+        }
+
+        .npc-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .npc-avatar {
+            width: 48px;
+            height: 48px;
+            background: var(--gold);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            border: 3px solid var(--dark);
+        }
+
+        .dialog-tag {
+            display: inline-block;
+            background: var(--accent);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .dialog-scenario {
+            background: #f8f9fa;
+            border-left: 5px solid var(--secondary);
+            padding: 12px 16px;
+            border-radius: 0 10px 10px 0;
+            margin-bottom: 14px;
+            font-size: 0.95rem;
+            color: #1e293b;
+        }
+
+        .choice-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .choice-btn {
+            background: white;
+            border: 2px solid #cbd5e1;
+            padding: 10px 14px;
+            border-radius: 10px;
+            text-align: left;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--dark);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .choice-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            background: #e6fffa;
+            transform: translateX(4px);
+        }
+
+        #dialog-feedback {
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .feedback-good { background: #d8f3dc; color: #1b4332; border: 1px solid #74c69d; }
+        .feedback-bad { background: #ffe5ec; color: #800f2f; border: 1px solid #ff8fa3; }
+
+        /* ==========================================================================
+           MUSEUM BUDAYA DIGITAL (KARTU INFORMASI INTERAKTIF)
+           ========================================================================== */
+        #museum-card {
+            border-top-color: var(--gold);
+            max-width: 820px;
+            text-align: left;
+        }
+
+        .museum-banner {
+            background: linear-gradient(90deg, #14213d, #008080);
+            color: white;
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .museum-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .museum-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid var(--gold);
+            padding: 10px 12px;
+            border-radius: 8px;
+        }
+
+        .museum-item small {
+            display: block;
+            color: #64748b;
+            font-weight: 700;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .museum-item span {
+            font-weight: 700;
+            color: var(--dark);
+            font-size: 0.92rem;
+        }
+
+        .museum-quote {
+            background: #fffbeb;
+            border: 1px dashed var(--gold);
+            padding: 10px 14px;
+            border-radius: 10px;
+            text-align: center;
+            font-style: italic;
+            font-weight: 700;
+            color: #92400e;
+        }
+
+        /* Rapor Karakter di Victory Screen */
+        .stats-rapor {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            background: #f1faee;
+            padding: 12px;
+            border-radius: 12px;
+            border: 2px solid var(--accent);
+            margin: 12px 0;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        /* Toast Notifikasi Edukasi */
+        #toast {
+            position: absolute;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 33, 61, 0.95);
+            color: var(--gold);
+            padding: 10px 22px;
+            border-radius: 25px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            border: 2px solid var(--gold);
+            z-index: 18;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            max-width: 85%;
+            text-align: center;
+        }
+
+        /* Transisi Fade Out/In antar Level */
+        #fade-curtain {
+            position: absolute;
+            inset: 0;
+            background: #0b132b;
+            z-index: 40;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.45s ease;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <!-- Canvas Utama Game 60 FPS -->
+    <canvas id="gameCanvas" width="1080" height="608"></canvas>
+
+    <!-- Tirai Transisi Smooth Antar Level -->
+    <div id="fade-curtain"></div>
+
+    <!-- HUD (Head-Up Display) -->
+    <div id="hud" class="hidden">
+        <div class="hud-group">
+            <div class="hud-badge">❤️ Nyawa: <span id="hud-lives">3</span></div>
+            <div class="hud-badge">🪙 Coin Budaya: <span id="hud-coins">0</span></div>
+            <div class="hud-badge">🤝 Kebhinnekaan: <span id="hud-bhinneka">0</span></div>
+        </div>
+        <div class="hud-level-pill" id="hud-level">Level 1: Jawa</div>
+        <div class="hud-group">
+            <div class="hud-badge">💎 Kristal: <span id="hud-fragments">0/5</span></div>
+            <div class="hud-badge">⭐ Score: <span id="hud-score">0</span></div>
+            <button class="hud-btn-pause" id="btn-hud-pause" title="Pause (ESC)">⏸</button>
+        </div>
+    </div>
+
+    <!-- Peringatan Putar Layar Jika HP Posisi Berdiri (Portrait) -->
+    <div id="rotate-warning">
+        <div style="font-size: 3.5rem; margin-bottom: 12px;">📱🔄</div>
+        <h2 style="color: #ffb703; margin-bottom: 8px;">Putar Layar Ponsel Anda</h2>
+        <p style="color: #f1faee; max-width: 320px;">
+            Gunakan posisi mendatar (<strong>Landscape</strong>) agar tampilan permainan Petualangan Nusa terlihat penuh.
+        </p>
+    </div>
+
+    <!-- Kontrol Navigasi Sentuh untuk Ponsel -->
+    <div id="mobile-controls" class="hidden">
+        <div class="touch-group">
+            <button class="touch-btn" id="btn-touch-left" aria-label="Kiri">◀</button>
+            <button class="touch-btn" id="btn-touch-right" aria-label="Kanan">▶</button>
+        </div>
+        <div class="touch-group">
+            <button class="touch-btn touch-btn-jump" id="btn-touch-jump" aria-label="Lompat">LOMPAT</button>
+        </div>
+    </div>
+
+    <!-- Notifikasi Singkat di Bawah Layar -->
+    <div id="toast">Informasi Budaya</div>
+
+    <!-- ======================================================================
+         1. SPLASH SCREEN PENGEMBANG (Otomatis ke Tampilan Depan setelah 4 detik)
+         ====================================================================== -->
+    <div id="screen-splash" class="overlay">
+        <div class="splash-box">
+            <div class="splash-emblem">Petualangan Nusa</div>
+            <div class="splash-title">Game Edukasi Kebhinnekaan Indonesia</div>
+            <div class="splash-meta">
+                <strong>Dikembangkan oleh:</strong> GUPRAN SYEH, S.Pd.<br>
+                <strong>Mata Pelajaran:</strong> Pendidikan Pancasila dan Kewarganegaraan<br>
+                <strong>Instansi:</strong> SMAN 9 SIDRAP<br>
+                <strong>Lokasi:</strong> Sulawesi Selatan<br>
+                <strong>Hak Cipta:</strong> © 2026 GUPRAN SYEH, S.Pd.
+            </div>
+            <p style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px;">Memuat Aset Budaya Nusantara...</p>
+            <div class="loader-bar"><div class="loader-fill"></div></div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         2. MAIN MENU (COVER BERSIH + 3 TOMBOL 3D PRESISI DI TENGAH BAWAH)
+         ====================================================================== -->
+    <div id="screen-menu" class="overlay hidden">
+        <div class="hero-menu-container">
+            <button class="hero-btn hero-btn-start" id="btn-start">▶ Let's Go</button>
+            <button class="hero-btn hero-btn-how" id="btn-how">📖 Game Clue</button>
+            <button class="hero-btn hero-btn-exit" id="btn-exit">↩️ Exit Game</button>
+        </div>
+        <div class="dev-footer">Dikembangkan oleh: GUPRAN SYEH, S.Pd. | SMAN 9 SIDRAP — Sulawesi Selatan | © 2026</div>
+    </div>
+
+    <!-- ======================================================================
+         3. HOW TO PLAY SCREEN (PETUNJUK BERMAIN)
+         ====================================================================== -->
+    <div id="screen-how" class="overlay hidden">
+        <div class="card">
+            <h1>📖 Petunjuk Bermain</h1>
+            <div class="subtitle">Panduan Petualangan Nusa & Kristal Bhinneka</div>
+            <div class="controls-grid">
+                <div><span class="key-cap">⬅️</span> <span class="key-cap">➡️</span> Bergerak Kiri & Kanan</div>
+                <div><span class="key-cap">SPACE</span> Lompat (Tekan 2x = <strong>Double Jump</strong>)</div>
+                <div><span class="key-cap">ESC</span> Jeda Permainan (Pause)</div>
+                <div>Moving Platform: Pijakan bergerak di level lanjutan!</div>
+                <div>⚠️ <strong>Rintangan Alam:</strong> Hindari bara api, arus deras, & duri karang.</div>
+                <div>👾 <strong>Makhluk Kegelapan:</strong> Injak kepala monster <em>Hoaks/Prasangka</em>!</div>
+            </div>
+            <p style="font-size: 0.88rem; color: #475569;">
+                Bantu warga (NPC) di setiap pulau, kumpulkan artefak budaya, dan satukan 5 Fragmen Persatuan. 
+                Setiap keputusanmu memengaruhi skor <strong>Toleransi, Penghormatan, Kerja Sama,</strong> dan <strong>Wawasan Kebhinnekaan</strong>.
+            </p>
+            <div class="btn-group">
+                <button class="btn" id="btn-how-back">⬅ Kembali ke Menu Utama</button>
+            </div>
+        </div>
+        <div class="dev-footer">Dikembangkan oleh: GUPRAN SYEH, S.Pd. | PPKn SMA — Sulawesi Selatan | © 2026</div>
+    </div>
+
+    <!-- ======================================================================
+         4. EXIT CONFIRMATION / GOODBYE SCREEN (MENU KELUAR)
+         ====================================================================== -->
+    <div id="screen-exit" class="overlay hidden">
+        <div class="card" style="max-width: 500px;">
+            <h1>↩️ Keluar dari Permainan</h1>
+            <div class="subtitle">Terima Kasih Telah Belajar Bersama Nusa!</div>
+            <p>
+                Terus amalkan nilai <strong>Bhinneka Tunggal Ika</strong>, toleransi, dan gotong royong dalam kehidupan sehari-hari di sekolah maupun masyarakat.
+            </p>
+            <div class="btn-group">
+                <button class="btn" id="btn-exit-confirm">✔ Tutup / Keluar Sekarang</button>
+                <button class="btn btn-accent" id="btn-exit-cancel">⬅ Kembali ke Tampilan Awal</button>
+            </div>
+        </div>
+        <div class="dev-footer">Dikembangkan oleh: GUPRAN SYEH, S.Pd. | PPKn SMA — Sulawesi Selatan | © 2026</div>
+    </div>
+
+    <!-- ======================================================================
+         5. PAUSE MENU
+         ====================================================================== -->
+    <div id="screen-pause" class="overlay hidden">
+        <div class="card" style="max-width: 480px;">
+            <h1>⏸ Permainan Dijeda</h1>
+            <div class="subtitle">Istirahat sejenak sebelum melanjutkan perjalanan</div>
+            <div class="btn-group">
+                <button class="btn" id="btn-resume">▶ Lanjutkan</button>
+                <button class="btn btn-gold" id="btn-restart-level">🔄 Ulangi Level Ini</button>
+                <button class="btn btn-accent" id="btn-pause-menu">🏠 Menu Utama</button>
+            </div>
+        </div>
+        <div class="dev-footer">Dikembangkan oleh: GUPRAN SYEH, S.Pd. | PPKn SMA — Sulawesi Selatan | © 2026</div>
+    </div>
+
+    <!-- ======================================================================
+         6. DIALOGUE SYSTEM (NPC & TANTANGAN KOLABORASI PPKn)
+         ====================================================================== -->
+    <div id="screen-dialog" class="overlay hidden">
+        <div class="card" id="dialog-card">
+            <div class="npc-header">
+                <div class="npc-avatar" id="dialog-avatar">🧑🏽</div>
+                <div>
+                    <span class="dialog-tag" id="dialog-tag">Misi Sosial PPKn</span>
+                    <h3 id="dialog-npc-name" style="color: var(--dark); margin-top: 2px;">Warga Nusantara</h3>
+                </div>
+            </div>
+            <div class="dialog-scenario" id="dialog-text">
+                Narasi dialog edukatif...
+            </div>
+            <div class="choice-list" id="dialog-choices"></div>
+            <div id="dialog-feedback" class="hidden"></div>
+            <div class="btn-group">
+                <button class="btn hidden" id="btn-dialog-next">Lanjutkan Petualangan ➡</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         7. MUSEUM BUDAYA DIGITAL (SETELAH MENYELESAIKAN LEVEL)
+         ====================================================================== -->
+    <div id="screen-museum" class="overlay hidden">
+        <div class="card" id="museum-card">
+            <div class="museum-banner">
+                <div>
+                    <small style="text-transform: uppercase; letter-spacing: 1px; color: var(--gold);">🏛️ Museum Budaya Digital Nusantara</small>
+                    <h2 id="museum-region-title" style="margin: 0;">Khazanah Budaya Pulau Jawa</h2>
+                </div>
+                <div style="font-size: 2rem;">💎</div>
+            </div>
+            <div class="museum-grid" id="museum-content"></div>
+            <div class="museum-quote" id="museum-message">
+                "Budaya yang berbeda memperkaya identitas bangsa."
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-gold" id="btn-museum-continue">Lanjut ke Pulau Berikutnya ➡</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         8. GAME OVER SCREEN
+         ====================================================================== -->
+    <div id="screen-gameover" class="overlay hidden">
+        <div class="card" style="max-width: 540px;">
+            <h1>💔 Perjalanan Terhenti</h1>
+            <div class="subtitle">Jangan menyerah! Persatuan butuh ketangguhan.</div>
+            <p id="gameover-reason">Energi Nusa habis menghadapi rintangan.</p>
+            <p><strong>Total Score:</strong> <span id="gameover-score">0</span> | <strong>Poin Kebhinnekaan:</strong> <span id="gameover-bhinneka">0</span></p>
+            <div class="btn-group">
+                <button class="btn" id="btn-gameover-retry">🔄 Coba Lagi Level Ini</button>
+                <button class="btn btn-accent" id="btn-gameover-menu">🏠 Menu Utama</button>
+            </div>
+        </div>
+        <div class="dev-footer">Dikembangkan oleh: GUPRAN SYEH, S.Pd. | PPKn SMA — Sulawesi Selatan | © 2026</div>
+    </div>
+
+    <!-- ======================================================================
+         9. VICTORY SCREEN (TAMAT & RAPOR KARAKTER)
+         ====================================================================== -->
+    <div id="screen-win" class="overlay hidden">
+        <div class="card" style="border-top-color: var(--gold);">
+            <h1 style="color: var(--accent);">🏆 Kristal Bhinneka Kembali Utuh!</h1>
+            <div class="subtitle">Bhinneka Tunggal Ika — Berbeda-beda Tetapi Tetap Satu Jua</div>
+            <p>
+                Selamat! Nusa telah menaklukkan seluruh tantangan Nusantara dan menyatukan kembali Kristal Bhinneka. 
+                Berikut adalah rapor karakter kebhinnekaanmu:
+            </p>
+            <div class="stats-rapor">
+                <div>🤝 <strong>Skor Toleransi:</strong> <span id="stat-tolerance">0</span></div>
+                <div>🙏 <strong>Skor Penghormatan:</strong> <span id="stat-respect">0</span></div>
+                <div>🤲 <strong>Skor Kerja Sama:</strong> <span id="stat-cooperation">0</span></div>
+                <div>📚 <strong>Wawasan Keberagaman:</strong> <span id="stat-knowledge">0</span></div>
+                <div>⭐ <strong>Total Score:</strong> <span id="win-score">0</span></div>
+                <div>💎 <strong>Total Poin Kebhinnekaan:</strong> <span id="win-bhinneka">0</span></div>
+            </div>
+            <p style="font-weight: 800; color: var(--primary); font-size: 1.05rem;">
+                Predikat Akhir: <span id="win-predicate">Duta Persatuan Nusantara</span>
+            </p>
+            <div class="btn-group">
+                <button class="btn" id="btn-win-replay">🔄 Main Lagi dari Awal</button>
+                <button class="btn btn-accent" id="btn-win-menu">🏠 Menu Utama</button>
+            </div>
+        </div>
+        <div class="dev-footer">Dikembangkan oleh: GUPRAN SYEH, S.Pd. | PPKn SMA — Sulawesi Selatan | © 2026</div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * KONFIGURASI ASET VISUAL GOOGLE DRIVE PENGEMBANG
+ * ============================================================================
+ */
+// Gambar Tampilan Depan Bersih (Main Menu) dari Google Drive
+const MAIN_MENU_BG_URL = "https://lh3.googleusercontent.com/d/1rmsRzTKgIQrX6mv5p460tSHqtX1aEJtS";
+
+// Gambar Latar Belakang Tiap Level (Opsional)
+const backgroundAssets = {
+    java: "https://lh3.googleusercontent.com/d/1lkTZ6FDSKvD2XUlVdKAN8sfEFLyRJZDK",
+    sumatra: "https://lh3.googleusercontent.com/d/163TmL0Ox7wXqPh6XV8XgK62SQ7DgR9oB",
+    kalimantan: "https://lh3.googleusercontent.com/d/19zDtCqvoP_lEmb2muwdUXxlxybJvEV4h",
+    sulawesi: "https://lh3.googleusercontent.com/d/1Qd0LTyP_CkrR1vkkhPbdj6pdR5362oyk",
+    papua: "https://lh3.googleusercontent.com/d/1bzJJAc8M9vEiW8_NG7IsGdkbsStXUx6i"
+};
+
+const loadedBackgroundImages = {};
+for (const [regionKey, url] of Object.entries(backgroundAssets)) {
+    if (url && url.trim() !== "") {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.src = url;
+        img.onload = () => { loadedBackgroundImages[regionKey] = img; };
+    }
+}
+
+const CONFIG = {
+    GRAVITY: 0.65,
+    FRICTION: 0.82,
+    WIDTH: 1080,
+    HEIGHT: 608
+};
+
+// ============================================================================
+// 1. CLASS CAMERA
+// ============================================================================
+class Camera {
+    constructor() {
+        this.x = 0;
+        this.y = 0;
+    }
+
+    follow(player, levelWidth) {
+        const targetX = player.x - CONFIG.WIDTH * 0.35;
+        this.x += (targetX - this.x) * 0.12;
+        this.x = Math.max(0, Math.min(this.x, levelWidth - CONFIG.WIDTH));
+    }
+
+    reset() {
+        this.x = 0;
+        this.y = 0;
+    }
+}
+
+// ============================================================================
+// 2. CLASS PARTICLE
+// ============================================================================
+class Particle {
+    constructor(x, y, color, speedScale = 1) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.size = Math.random() * 6 + 3;
+        this.vx = (Math.random() - 0.5) * 8 * speedScale;
+        this.vy = (Math.random() - 0.85) * 8 * speedScale;
+        this.alpha = 1;
+        this.decay = Math.random() * 0.025 + 0.02;
+    }
+
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.22;
+        this.alpha -= this.decay;
+    }
+
+    draw(ctx, cameraX) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x - cameraX, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+// ============================================================================
+// 3. CLASS PLATFORM (Mendukung Platform Statis & Platform Bergerak)
+// ============================================================================
+class Platform {
+    constructor(x, y, width, height, type = 'ground', topColor = '#2a9d8f', bodyColor = '#5c4033', moveAxis = null, moveRange = 0, moveSpeed = 0) {
+        this.startX = x;
+        this.startY = y;
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+        this.type = type;
+        this.topColor = topColor;
+        this.bodyColor = bodyColor;
+
+        this.moveAxis = moveAxis;
+        this.moveRange = moveRange;
+        this.moveSpeed = moveSpeed;
+        this.movePhase = 0;
+        this.deltaX = 0;
+        this.deltaY = 0;
+    }
+
+    update() {
+        this.deltaX = 0;
+        this.deltaY = 0;
+        if (this.type === 'moving' && this.moveAxis) {
+            const prevX = this.x;
+            const prevY = this.y;
+            this.movePhase += this.moveSpeed;
+            if (this.moveAxis === 'x') {
+                this.x = this.startX + Math.sin(this.movePhase) * this.moveRange;
+            } else if (this.moveAxis === 'y') {
+                this.y = this.startY + Math.sin(this.movePhase) * this.moveRange;
+            }
+            this.deltaX = this.x - prevX;
+            this.deltaY = this.y - prevY;
+        }
+    }
+
+    draw(ctx, cameraX) {
+        const drawX = this.x - cameraX;
+        if (drawX + this.width < 0 || drawX > CONFIG.WIDTH) return;
+
+        ctx.fillStyle = this.type === 'moving' ? '#3d405b' : this.bodyColor;
+        ctx.fillRect(drawX, this.y, this.width, this.height);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+        for (let ox = drawX + 12; ox < drawX + this.width - 16; ox += 32) {
+            ctx.beginPath();
+            ctx.moveTo(ox + 8, this.y + 14);
+            ctx.lineTo(ox + 16, this.y + 20);
+            ctx.lineTo(ox + 8, this.y + 26);
+            ctx.lineTo(ox, this.y + 20);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.fillStyle = this.type === 'moving' ? '#ffb703' : this.topColor;
+        ctx.fillRect(drawX, this.y, this.width, 11);
+
+        ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(drawX, this.y, this.width, this.height);
+    }
+}
+
+// ============================================================================
+// 4. CLASS HAZARD (Rintangan Alam Berbahaya)
+// ============================================================================
+class Hazard {
+    constructor(x, y, width, styleType = 'lava') {
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = 22;
+        this.styleType = styleType;
+        this.anim = 0;
+    }
+
+    update() {
+        this.anim += 0.15;
+    }
+
+    draw(ctx, cameraX) {
+        const drawX = this.x - cameraX;
+        if (drawX + this.width < 0 || drawX > CONFIG.WIDTH) return;
+
+        ctx.save();
+        const wave = Math.sin(this.anim) * 3;
+        if (this.styleType === 'lava') {
+            ctx.fillStyle = '#e63946';
+            ctx.fillRect(drawX, this.y + 4, this.width, this.height - 4);
+            ctx.fillStyle = '#ffb703';
+            for (let sx = drawX; sx < drawX + this.width - 10; sx += 16) {
+                ctx.beginPath();
+                ctx.moveTo(sx, this.y + 6);
+                ctx.lineTo(sx + 8, this.y - 4 + wave);
+                ctx.lineTo(sx + 16, this.y + 6);
+                ctx.fill();
+            }
+        } else if (this.styleType === 'water') {
+            ctx.fillStyle = '#0077b6';
+            ctx.fillRect(drawX, this.y + 4, this.width, this.height - 4);
+            ctx.fillStyle = '#90e0ef';
+            for (let sx = drawX; sx < drawX + this.width - 12; sx += 18) {
+                ctx.beginPath();
+                ctx.arc(sx + 9, this.y + 5 + wave, 7, Math.PI, 0);
+                ctx.fill();
+            }
+        } else {
+            ctx.fillStyle = '#6a040f';
+            for (let sx = drawX; sx < drawX + this.width - 8; sx += 14) {
+                ctx.beginPath();
+                ctx.moveTo(sx, this.y + this.height);
+                ctx.lineTo(sx + 7, this.y);
+                ctx.lineTo(sx + 14, this.y + this.height);
+                ctx.fill();
+            }
+        }
+        ctx.restore();
+    }
+}
+
+// ============================================================================
+// 5. CLASS ARTIFACT
+// ============================================================================
+class Artifact {
+    constructor(x, y, type, name = '', description = '') {
+        this.x = x;
+        this.y = y;
+        this.type = type;
+        this.name = name;
+        this.description = description;
+        this.width = type === 'fragment' ? 42 : (type === 'artifact' ? 34 : 26);
+        this.height = type === 'fragment' ? 50 : (type === 'artifact' ? 34 : 26);
+        this.collected = false;
+        this.bobPhase = Math.random() * Math.PI * 2;
+    }
+
+    update() {
+        this.bobPhase += 0.07;
+    }
+
+    draw(ctx, cameraX) {
+        if (this.collected) return;
+        const drawX = this.x - cameraX;
+        if (drawX + this.width < 0 || drawX > CONFIG.WIDTH) return;
+
+        const floatY = this.y + Math.sin(this.bobPhase) * 5;
+        ctx.save();
+
+        if (this.type === 'coin') {
+            ctx.fillStyle = '#ffb703';
+            ctx.beginPath();
+            ctx.arc(drawX + 13, floatY + 13, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fb8500';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#78290f';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('❖', drawX + 13, floatY + 17);
+        } 
+        else if (this.type === 'artifact') {
+            const cx = drawX + 17;
+            const cy = floatY + 17;
+            ctx.fillStyle = 'rgba(255, 183, 3, 0.25)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#d90429';
+            ctx.beginPath();
+            ctx.roundRect(drawX, floatY, 34, 34, 9);
+            ctx.fill();
+            ctx.strokeStyle = '#ffb703';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.font = '18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🏺', cx, floatY + 23);
+        } 
+        else if (this.type === 'fragment') {
+            const cx = drawX + 21;
+            const cy = floatY + 25;
+            const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 38);
+            glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+            glow.addColorStop(0.5, 'rgba(0, 245, 212, 0.65)');
+            glow.addColorStop(1, 'rgba(0, 245, 212, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 38, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#00bbf9';
+            ctx.beginPath();
+            ctx.moveTo(cx, floatY);
+            ctx.lineTo(drawX + 40, cy);
+            ctx.lineTo(cx, floatY + 50);
+            ctx.lineTo(drawX + 2, cy);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+}
+
+// ============================================================================
+// 6. CLASS NPC
+// ============================================================================
+class NPC {
+    constructor(x, y, name, avatar, clothColor, dialogData) {
+        this.x = x;
+        this.y = y;
+        this.width = 38;
+        this.height = 50;
+        this.name = name;
+        this.avatar = avatar;
+        this.clothColor = clothColor;
+        this.dialogData = dialogData;
+        this.helped = false;
+        this.completed = false;
+        this.bobTimer = 0;
+    }
+
+    update() {
+        this.bobTimer += 0.08;
+    }
+
+    draw(ctx, cameraX) {
+        const drawX = this.x - cameraX;
+        if (drawX + this.width < 0 || drawX > CONFIG.WIDTH) return;
+
+        ctx.save();
+        ctx.fillStyle = this.clothColor;
+        ctx.beginPath();
+        ctx.roundRect(drawX + 6, this.y + 20, 26, 22, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#1d3557';
+        ctx.fillRect(drawX + 8, this.y + 40, 22, 10);
+
+        ctx.fillStyle = '#e09f67';
+        ctx.beginPath();
+        ctx.arc(drawX + 19, this.y + 12, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffb703';
+        ctx.fillRect(drawX + 8, this.y + 3, 22, 5);
+
+        const floatY = this.y - 18 + Math.sin(this.bobTimer) * 4;
+        ctx.fillStyle = this.completed ? '#2a9d8f' : '#ffb703';
+        ctx.beginPath();
+        ctx.arc(drawX + 19, floatY, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#14213d';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#14213d';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(this.completed ? '✓' : '?', drawX + 19, floatY + 5);
+
+        ctx.fillStyle = 'rgba(20, 33, 61, 0.8)';
+        ctx.roundRect(drawX - 24, this.y + 53, 86, 16, 6);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(this.name, drawX + 19, this.y + 64);
+
+        ctx.restore();
+    }
+}
+
+// ============================================================================
+// 7. CLASS ENEMY
+// ============================================================================
+class Enemy {
+    constructor(x, y, patrolRange, typeName, speed = 2.0, canJump = false) {
+        this.startX = x;
+        this.baseY = y;
+        this.x = x;
+        this.y = y;
+        this.width = 44;
+        this.height = 40;
+        this.patrolRange = patrolRange;
+        this.typeName = typeName;
+        this.vx = speed;
+        this.vy = 0;
+        this.canJump = canJump;
+        this.jumpCooldown = Math.floor(Math.random() * 60) + 50;
+        this.alive = true;
+        this.animPhase = Math.random() * 5;
+    }
+
+    update() {
+        if (!this.alive) return;
+        this.x += this.vx;
+        this.animPhase += 0.18;
+
+        if (this.x > this.startX + this.patrolRange) {
+            this.x = this.startX + this.patrolRange;
+            this.vx *= -1;
+        } else if (this.x < this.startX) {
+            this.x = this.startX;
+            this.vx *= -1;
+        }
+
+        if (this.canJump) {
+            this.jumpCooldown--;
+            if (this.jumpCooldown <= 0 && this.y >= this.baseY) {
+                this.vy = -10.5;
+                this.jumpCooldown = 85;
+            }
+            this.vy += CONFIG.GRAVITY;
+            this.y += this.vy;
+            if (this.y >= this.baseY) {
+                this.y = this.baseY;
+                this.vy = 0;
+            }
+        }
+    }
+
+    draw(ctx, cameraX) {
+        if (!this.alive) return;
+        const drawX = this.x - cameraX;
+        if (drawX + this.width < 0 || drawX > CONFIG.WIDTH) return;
+
+        const squash = Math.sin(this.animPhase) * 2.5;
+        ctx.save();
+
+        ctx.fillStyle = this.canJump ? '#6a040f' : '#3c096c';
+        ctx.beginPath();
+        ctx.roundRect(drawX, this.y + squash, this.width, this.height - squash, [20, 20, 8, 8]);
+        ctx.fill();
+
+        ctx.fillStyle = this.canJump ? '#ffba08' : '#ff6d00';
+        ctx.beginPath();
+        ctx.moveTo(drawX + 8, this.y + squash);
+        ctx.lineTo(drawX + 3, this.y - 10 + squash);
+        ctx.lineTo(drawX + 16, this.y + squash);
+        ctx.moveTo(drawX + 36, this.y + squash);
+        ctx.lineTo(drawX + 41, this.y - 10 + squash);
+        ctx.lineTo(drawX + 28, this.y + squash);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffccd5';
+        ctx.beginPath();
+        ctx.arc(drawX + 14, this.y + 17 + squash, 5, 0, Math.PI * 2);
+        ctx.arc(drawX + 30, this.y + 17 + squash, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#d90429';
+        const lookDir = this.vx > 0 ? 1.5 : -1.5;
+        ctx.beginPath();
+        ctx.arc(drawX + 14 + lookDir, this.y + 17 + squash, 2.5, 0, Math.PI * 2);
+        ctx.arc(drawX + 30 + lookDir, this.y + 17 + squash, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        ctx.roundRect(drawX - 36, this.y - 28, this.width + 72, 17, 6);
+        ctx.fill();
+
+        ctx.fillStyle = this.canJump ? '#ff9e00' : '#ffd166';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(this.typeName, drawX + this.width / 2, this.y - 16);
+
+        ctx.restore();
+    }
+}
+
+// ============================================================================
+// 8. CLASS PLAYER
+// ============================================================================
+class Player {
+    constructor(x, y) {
+        this.startX = x;
+        this.startY = y;
+        this.x = x;
+        this.y = y;
+        this.width = 36;
+        this.height = 50;
+        this.vx = 0;
+        this.vy = 0;
+        this.speed = 5.4;
+        this.jumpForce = -13.2;
+        this.grounded = false;
+        this.standingPlatform = null;
+        this.jumpCount = 0;
+        this.maxJumps = 2;
+        this.facing = 1;
+        this.invulnerableTimer = 0;
+        this.walkCycle = 0;
+    }
+
+    reset(x = this.startX, y = this.startY) {
+        this.x = x;
+        this.y = y;
+        this.vx = 0;
+        this.vy = 0;
+        this.jumpCount = 0;
+        this.standingPlatform = null;
+    }
+
+    jump() {
+        if (this.jumpCount < this.maxJumps) {
+            this.vy = this.jumpForce;
+            this.grounded = false;
+            this.standingPlatform = null;
+            this.jumpCount++;
+            return true;
+        }
+        return false;
+    }
+
+    update(keys, platforms) {
+        if (this.invulnerableTimer > 0) this.invulnerableTimer--;
+
+        if (this.grounded && this.standingPlatform && this.standingPlatform.type === 'moving') {
+            this.x += this.standingPlatform.deltaX;
+            this.y += this.standingPlatform.deltaY;
+        }
+
+        if (keys['ArrowLeft']) {
+            this.vx = -this.speed;
+            this.facing = -1;
+            this.walkCycle += 0.28;
+        } else if (keys['ArrowRight']) {
+            this.vx = this.speed;
+            this.facing = 1;
+            this.walkCycle += 0.28;
+        } else {
+            this.vx *= CONFIG.FRICTION;
+            if (Math.abs(this.vx) < 0.2) this.vx = 0;
+            this.walkCycle = 0;
+        }
+
+        this.x += this.vx;
+        if (this.x < 0) this.x = 0;
+
+        for (let plat of platforms) {
+            if (this.checkCollision(plat)) {
+                if (this.vx > 0) this.x = plat.x - this.width;
+                else if (this.vx < 0) this.x = plat.x + plat.width;
+            }
+        }
+
+        this.vy += CONFIG.GRAVITY;
+        this.y += this.vy;
+        this.grounded = false;
+        this.standingPlatform = null;
+
+        for (let plat of platforms) {
+            if (this.checkCollision(plat)) {
+                if (this.vy > 0) {
+                    this.y = plat.y - this.height;
+                    this.vy = 0;
+                    this.grounded = true;
+                    this.standingPlatform = plat;
+                    this.jumpCount = 0;
+                } else if (this.vy < 0) {
+                    this.y = plat.y + plat.height;
+                    this.vy = 0;
+                }
+            }
+        }
+    }
+
+    checkCollision(obj) {
+        return (
+            this.x < obj.x + obj.width &&
+            this.x + this.width > obj.x &&
+            this.y < obj.y + obj.height &&
+            this.y + this.height > obj.y
+        );
+    }
+
+    draw(ctx, cameraX) {
+        if (this.invulnerableTimer > 0 && Math.floor(this.invulnerableTimer / 4) % 2 === 0) return;
+
+        const drawX = this.x - cameraX;
+        const legSwing = this.grounded ? Math.sin(this.walkCycle) * 5 : 4;
+
+        ctx.save();
+        ctx.fillStyle = '#14213d';
+        ctx.fillRect(drawX + 8, this.y + 36, 7, 14 - legSwing);
+        ctx.fillRect(drawX + 21, this.y + 36, 7, 14 + legSwing);
+
+        ctx.fillStyle = '#d90429';
+        ctx.beginPath();
+        ctx.roundRect(drawX + 5, this.y + 18, 26, 20, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffb703';
+        ctx.fillRect(drawX + 15, this.y + 18, 6, 20);
+
+        ctx.fillStyle = '#f4a261';
+        ctx.beginPath();
+        ctx.arc(drawX + 18, this.y + 12, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(drawX + 6, this.y + 4, 24, 5);
+        ctx.fillStyle = '#d90429';
+        ctx.beginPath();
+        ctx.moveTo(drawX + 18, this.y - 1);
+        ctx.lineTo(drawX + 12, this.y + 6);
+        ctx.lineTo(drawX + 24, this.y + 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#14213d';
+        const eyeOffset = this.facing === 1 ? 4 : -4;
+        ctx.beginPath();
+        ctx.arc(drawX + 18 + eyeOffset, this.y + 12, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+}
+
+// ============================================================================
+// 9. CLASS DIALOGUE SYSTEM
+// ============================================================================
+class DialogueSystem {
+    constructor(game) {
+        this.game = game;
+        this.activeNPC = null;
+    }
+
+    open(npc) {
+        this.activeNPC = npc;
+        this.game.state = 'DIALOG';
+        this.game.keys = {};
+
+        const data = npc.dialogData;
+        document.getElementById('dialog-avatar').textContent = npc.avatar;
+        document.getElementById('dialog-tag').textContent = data.category;
+        document.getElementById('dialog-npc-name').textContent = `${npc.name} — ${data.title}`;
+        document.getElementById('dialog-text').textContent = data.scenario;
+
+        const choicesBox = document.getElementById('dialog-choices');
+        const feedbackBox = document.getElementById('dialog-feedback');
+        const nextBtn = document.getElementById('btn-dialog-next');
+
+        choicesBox.innerHTML = '';
+        feedbackBox.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+
+        data.choices.forEach((choice) => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.textContent = choice.text;
+            btn.onclick = () => this.selectChoice(choice, choicesBox, feedbackBox, nextBtn);
+            choicesBox.appendChild(btn);
+        });
+
+        this.game.showOverlay('screen-dialog');
+    }
+
+    selectChoice(choice, choicesBox, feedbackBox, nextBtn) {
+        Array.from(choicesBox.children).forEach(b => b.disabled = true);
+        this.activeNPC.completed = true;
+
+        this.game.bhinnekaPoints = Math.max(0, this.game.bhinnekaPoints + choice.bhinnekaPoints);
+        if (choice.stats) {
+            this.game.toleranceScore += choice.stats.tolerance || 0;
+            this.game.respectScore += choice.stats.respect || 0;
+            this.game.cooperationScore += choice.stats.cooperation || 0;
+            this.game.diversityKnowledgeScore += choice.stats.knowledge || 0;
+        }
+
+        if (choice.isPositive) {
+            this.activeNPC.helped = true;
+            this.game.npcSavedCount++;
+            this.game.score += 200;
+            feedbackBox.className = 'feedback-good';
+            feedbackBox.innerHTML = `✅ <strong>+${choice.bhinnekaPoints} Poin Kebhinnekaan!</strong><br>${choice.feedback}`;
+            this.game.spawnParticles(this.game.player.x + 18, this.game.player.y, '#2a9d8f', 28);
+        } else {
+            feedbackBox.className = 'feedback-bad';
+            feedbackBox.innerHTML = `⚠️ <strong>+${choice.bhinnekaPoints} Poin Kebhinnekaan.</strong><br>${choice.feedback}`;
+        }
+
+        feedbackBox.classList.remove('hidden');
+        nextBtn.classList.remove('hidden');
+        this.game.updateHUD();
+    }
+
+    close() {
+        this.game.showOverlay(null);
+        this.game.state = 'PLAYING';
+    }
+}
+
+// ============================================================================
+// 10. CLASS MUSEUM
+// ============================================================================
+class Museum {
+    constructor(game) {
+        this.game = game;
+    }
+
+    open(levelData, onContinueCallback) {
+        this.game.state = 'MUSEUM';
+        this.game.keys = {};
+
+        const m = levelData.museum;
+        document.getElementById('museum-region-title').textContent = m.title;
+        document.getElementById('museum-message').textContent = `"${levelData.message}"`;
+
+        const grid = document.getElementById('museum-content');
+        grid.innerHTML = `
+            <div class="museum-item"><small>Suku Bangsa</small><span>${m.suku}</span></div>
+            <div class="museum-item"><small>Rumah Adat</small><span>${m.rumahAdat}</span></div>
+            <div class="museum-item"><small>Pakaian Adat</small><span>${m.pakaianAdat}</span></div>
+            <div class="museum-item"><small>Tarian Tradisional</small><span>${m.tarian}</span></div>
+            <div class="museum-item"><small>Senjata Tradisional</small><span>${m.senjata}</span></div>
+            <div class="museum-item"><small>Bahasa Daerah</small><span>${m.bahasa}</span></div>
+            <div class="museum-item" style="grid-column: 1 / -1;"><small>Makanan Khas Daerah</small><span>${m.makanan}</span></div>
+        `;
+
+        const continueBtn = document.getElementById('btn-museum-continue');
+        continueBtn.textContent = (this.game.currentLevelIndex + 1 < LEVELS_DATA.length)
+            ? "Lanjut ke Pulau Berikutnya ➡"
+            : "Satukan Kristal Bhinneka 🏆";
+
+        continueBtn.onclick = () => {
+            this.game.showOverlay(null);
+            onContinueCallback();
+        };
+
+        this.game.showOverlay('screen-museum');
+    }
+}
+
+// ============================================================================
+// 11. CLASS LEVEL
+// ============================================================================
+class Level {
+    constructor(data) {
+        this.data = data;
+        this.id = data.id;
+        this.regionKey = data.regionKey;
+        this.name = data.name;
+        this.difficultyLabel = data.difficultyLabel;
+        this.width = data.width;
+
+        this.platforms = data.platforms.map(p => new Platform(
+            p[0], p[1], p[2], p[3], p[4], data.topColor, data.bodyColor, p[5] || null, p[6] || 0, p[7] || 0
+        ));
+        this.hazards = (data.hazards || []).map(h => new Hazard(h[0], h[1], h[2], h[3]));
+        this.enemies = data.enemies.map(e => new Enemy(e[0], e[1], e[2], e[3], e[4] || 2.0, e[5] || false));
+        this.artifacts = data.artifacts.map(a => new Artifact(a[0], a[1], a[2], a[3] || '', a[4] || ''));
+        this.npcs = data.npcs.map(n => new NPC(n.x, n.y, n.name, n.avatar, n.clothColor, n.dialog));
+    }
+
+    drawBackground(ctx, cameraX) {
+        const bgImg = loadedBackgroundImages[this.regionKey];
+        if (bgImg && bgImg.complete) {
+            const parallaxX = -(cameraX * 0.35) % CONFIG.WIDTH;
+            ctx.drawImage(bgImg, parallaxX, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+            ctx.drawImage(bgImg, parallaxX + CONFIG.WIDTH, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+            return;
+        }
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, CONFIG.HEIGHT);
+        skyGrad.addColorStop(0, this.data.skyTop);
+        skyGrad.addColorStop(1, this.data.skyBottom);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+
+        ctx.save();
+        if (this.regionKey === 'java') {
+            this.drawMountain(ctx, 320 - cameraX * 0.15, 520, 340, 290, '#4a5759');
+            for (let i = 0; i < 4; i++) {
+                const bx = (i * 750 + 180) - cameraX * 0.4;
+                ctx.fillStyle = 'rgba(74, 78, 105, 0.45)';
+                ctx.fillRect(bx, 470, 180, 50);
+                ctx.fillRect(bx + 25, 440, 130, 30);
+                ctx.fillRect(bx + 50, 415, 80, 25);
+                ctx.beginPath();
+                ctx.arc(bx + 90, 415, 22, Math.PI, 0);
+                ctx.fill();
+                ctx.fillRect(bx + 87, 380, 6, 15);
+
+                const px = bx + 320;
+                ctx.beginPath();
+                ctx.moveTo(px, 520); ctx.lineTo(px + 25, 340); ctx.lineTo(px + 50, 520);
+                ctx.moveTo(px + 55, 520); ctx.lineTo(px + 75, 370); ctx.lineTo(px + 95, 520);
+                ctx.fill();
+            }
+        } 
+        else if (this.regionKey === 'sumatra') {
+            this.drawMountain(ctx, 250 - cameraX * 0.15, 520, 420, 250, '#588157');
+            ctx.fillStyle = 'rgba(0, 119, 182, 0.35)';
+            ctx.fillRect(0, 460, CONFIG.WIDTH, 70);
+
+            for (let i = 0; i < 4; i++) {
+                const gx = (i * 720 + 200) - cameraX * 0.42;
+                ctx.fillStyle = 'rgba(155, 34, 38, 0.5)';
+                ctx.fillRect(gx + 25, 420, 130, 100);
+                ctx.beginPath();
+                ctx.moveTo(gx - 15, 370);
+                ctx.quadraticCurveTo(gx + 55, 425, gx + 90, 385);
+                ctx.quadraticCurveTo(gx + 125, 425, gx + 195, 370);
+                ctx.lineTo(gx + 165, 425); ctx.lineTo(gx + 15, 425);
+                ctx.closePath();
+                ctx.fill();
+            }
+        } 
+        else if (this.regionKey === 'kalimantan') {
+            ctx.fillStyle = 'rgba(13, 59, 102, 0.35)';
+            ctx.fillRect(0, 480, CONFIG.WIDTH, 60);
+
+            for (let i = 0; i < 5; i++) {
+                const kx = (i * 680 + 140) - cameraX * 0.4;
+                ctx.fillStyle = 'rgba(27, 67, 50, 0.48)';
+                ctx.fillRect(kx + 20, 320, 18, 200);
+                ctx.beginPath();
+                ctx.arc(kx + 29, 310, 65, 0, Math.PI * 2);
+                ctx.arc(kx + 75, 330, 50, 0, Math.PI * 2);
+                ctx.fill();
+
+                const rx = kx + 180;
+                ctx.fillStyle = 'rgba(111, 78, 55, 0.52)';
+                ctx.fillRect(rx, 415, 220, 55);
+                for (let t = 10; t < 210; t += 35) ctx.fillRect(rx + t, 470, 8, 50);
+                ctx.beginPath();
+                ctx.moveTo(rx - 15, 415); ctx.lineTo(rx + 110, 375); ctx.lineTo(rx + 235, 415);
+                ctx.fill();
+            }
+        } 
+        else if (this.regionKey === 'sulawesi') {
+            ctx.fillStyle = 'rgba(0, 150, 199, 0.35)';
+            ctx.fillRect(0, 465, CONFIG.WIDTH, 70);
+
+            for (let i = 0; i < 4; i++) {
+                const sx = (i * 760 + 180) - cameraX * 0.42;
+                ctx.fillStyle = 'rgba(120, 41, 15, 0.52)';
+                ctx.fillRect(sx + 35, 420, 90, 100);
+                ctx.beginPath();
+                ctx.moveTo(sx, 360);
+                ctx.quadraticCurveTo(sx + 80, 425, sx + 160, 360);
+                ctx.lineTo(sx + 135, 420); ctx.lineTo(sx + 25, 420);
+                ctx.fill();
+
+                const px = sx + 280;
+                ctx.fillStyle = 'rgba(29, 53, 87, 0.5)';
+                ctx.beginPath();
+                ctx.moveTo(px, 465); ctx.lineTo(px + 130, 465); ctx.lineTo(px + 110, 485); ctx.lineTo(px + 20, 485);
+                ctx.fill();
+                ctx.fillRect(px + 42, 365, 4, 100);
+                ctx.fillRect(px + 85, 380, 4, 85);
+                ctx.beginPath();
+                ctx.moveTo(px + 44, 370); ctx.lineTo(px + 10, 455); ctx.lineTo(px + 44, 455);
+                ctx.moveTo(px + 87, 385); ctx.lineTo(px + 52, 455); ctx.lineTo(px + 87, 455);
+                ctx.fill();
+            }
+        } 
+        else if (this.regionKey === 'papua') {
+            this.drawMountain(ctx, 360 - cameraX * 0.15, 520, 460, 310, '#4a4e69', true);
+
+            for (let i = 0; i < 5; i++) {
+                const hx = (i * 680 + 180) - cameraX * 0.42;
+                ctx.fillStyle = 'rgba(127, 79, 36, 0.55)';
+                ctx.fillRect(hx + 20, 430, 90, 90);
+                ctx.beginPath();
+                ctx.arc(hx + 65, 430, 54, Math.PI, 0);
+                ctx.fill();
+            }
+        }
+        ctx.restore();
+    }
+
+    drawMountain(ctx, centerX, baseY, width, height, color, snowCap = false) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(centerX - width / 2, baseY);
+        ctx.lineTo(centerX, baseY - height);
+        ctx.lineTo(centerX + width / 2, baseY);
+        ctx.closePath();
+        ctx.fill();
+
+        if (snowCap) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.moveTo(centerX, baseY - height);
+            ctx.lineTo(centerX - width * 0.14, baseY - height * 0.72);
+            ctx.lineTo(centerX, baseY - height * 0.78);
+            ctx.lineTo(centerX + width * 0.14, baseY - height * 0.72);
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+}
+
+// ============================================================================
+// 12. DATA 5 LEVEL DENGAN KURVA KESULITAN PROGRESIF (LEVEL 1 -> LEVEL 5)
+// ============================================================================
+const LEVELS_DATA = [
+    // LEVEL 1: PULAU JAWA
+    {
+        id: 1,
+        regionKey: "java",
+        name: "Level 1: Pulau Jawa",
+        difficultyLabel: "★☆☆☆☆ Dasar",
+        skyTop: "#48cae4",
+        skyBottom: "#caf0f8",
+        topColor: "#2a9d8f",
+        bodyColor: "#5c4033",
+        width: 2900,
+        message: "Budaya yang berbeda memperkaya identitas bangsa.",
+        platforms: [
+            [0, 520, 780, 90, 'ground'],
+            [300, 405, 150, 24, 'floating'],
+            [530, 315, 160, 24, 'floating'],
+            [890, 520, 720, 90, 'ground'],
+            [1050, 390, 150, 24, 'floating'],
+            [1280, 290, 160, 24, 'floating'],
+            [1730, 520, 1170, 90, 'ground'],
+            [1960, 395, 160, 24, 'floating'],
+            [2220, 300, 160, 24, 'floating']
+        ],
+        hazards: [
+            [1150, 502, 70, 'lava']
+        ],
+        enemies: [
+            [450, 480, 220, "STEREOTYPE PHANTOM", 1.8, false],
+            [1300, 480, 240, "PRASANGKA BEAST", 2.0, false],
+            [2050, 480, 340, "HOAKS MONSTER", 2.2, false]
+        ],
+        artifacts: [
+            [340, 365, 'coin'], [390, 365, 'coin'],
+            [580, 270, 'artifact', 'Wayang Kulit', 'Seni pertunjukan bayangan yang mengajarkan nilai budi pekerti dan musyawarah.'],
+            [1090, 350, 'coin'], [1140, 350, 'coin'],
+            [1340, 245, 'artifact', 'Kain Batik Nusantara', 'Warisan Budaya Takbenda UNESCO yang melambangkan kesabaran dan harmoni.'],
+            [2000, 355, 'coin'],
+            [2270, 255, 'artifact', 'Keris Pusaka', 'Karya seni tempa logam tradisional simbol keteguhan jiwa dan kehormatan.'],
+            [2760, 450, 'fragment']
+        ],
+        npcs: [
+            {
+                x: 690, y: 470, name: "Pak Dalang", avatar: "🧓🏽", clothColor: "#8d5b4c",
+                dialog: {
+                    category: "Misi Sosial: Menghargai Perbedaan Budaya",
+                    title: "Pertunjukan Seni Lintas Daerah",
+                    scenario: "Pak Dalang kehilangan naskah kolaborasi seni yang memadukan Wayang Jawa dengan musik daerah lain. Beberapa pemuda menganggap budaya luar daerah tidak cocok dipadukan. Apa sikapmu?",
+                    choices: [
+                        {
+                            text: "A. Membantu Pak Dalang & mendukung kolaborasi seni lintas budaya agar saling memperkaya.",
+                            bhinnekaPoints: 20,
+                            isPositive: true,
+                            stats: { tolerance: 15, respect: 20, cooperation: 15, knowledge: 10 },
+                            feedback: "Luar biasa! Kolaborasi antarbudaya membuktikan bahwa perbedaan justru melahirkan karya yang indah."
+                        },
+                        {
+                            text: "B. Mengabaikan Pak Dalang karena menganggap seni tradisional sudah ketinggalan zaman.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Sayang sekali. Melestarikan dan menghargai warisan budaya adalah tanggung jawab generasi muda."
+                        },
+                        {
+                            text: "C. Mendukung penolakan pemuda tersebut agar seni lokal tetap eksklusif tampa campuran budaya luar.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Sikap eksklusif menutup ruang dialog dan persatuan antarbudaya di Nusantara."
+                        },
+                        {
+                            text: "D. Meminta pak Dalang agar menghentikan pertunjukan wayang karena tidak lebih menyukai seni modern.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Pelestarian dan Pengembangan budaya daerah merupakan tangungjawab bersama."
+                        }
+                    ]
+                }
+            },
+            {
+                x: 1800, y: 470, name: "Sari (Pelajar)", avatar: "👩🏽", clothColor: "#e63946",
+                dialog: {
+                    category: "Tantangan Kolaborasi: Mengatasi Prasangka",
+                    title: "Bakti Sosial di Lingkungan Keraton",
+                    scenario: "Sari mengajak warga dari berbagai suku yang tinggal di sekitar Keraton untuk bergotong royong membersihkan lingkungan, namun muncul prasangka antarwarga.",
+                    choices: [
+                        {
+                            text: "A. Mengusulkan agar jadwal kerja bakti dipisah berdasarkan kelompok suku masing-masing.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Pemisahan berdasarkan suku bertentangan dengan semangat kebersamaan dan integrasi nasional."
+                        },
+                        {
+                            text: "B. Memilih tidak ikut campur dan meninggalkan lokasi kegiatan.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Sikap apatis membuat prasangka sosial sulit diselesaikan."
+                        },
+                        {
+                            text: "C. Membantu Sari memediasi warga dan ikut bergotong royong bersama tanpa memandang asal suku.",
+                            bhinnekaPoints: 25,
+                            isPositive: true,
+                            stats: { tolerance: 20, respect: 15, cooperation: 25, knowledge: 10 },
+                            feedback: "Tepat sekali! Gotong royong meruntuhkan sekat prasangka dan memperkuat persatuan."
+                        },
+                        {
+                            text: "D. Memilih tidak membantu karena merasa itu bukan tanggungjawabnya.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Kebersihan adalah hal yang menjadi tanggung jawab semua orang."
+                        }
+                    ]
+                }
+            }
+        ],
+        museum: {
+            title: "Khazanah Budaya Pulau Jawa",
+            suku: "Jawa, Sunda, Betawi, Madura, Tengger, Baduy",
+            rumahAdat: "Joglo, Keraton Kasepuhan, Rumah Kebaya",
+            pakaianAdat: "Beskap, Kebaya, Batik Parang & Mega Mendung",
+            tarian: "Tari Gambyong, Tari Jaipong, Reog Ponorogo",
+            senjata: "Keris, Kujang, Celurit",
+            bahasa: "Bahasa Jawa, Bahasa Sunda, Bahasa Betawi, Bahasa Madura",
+            makanan: "Gudeg Yogyakarta, Rawon, Nasi Liwet, Kerak Telor"
+        }
+    },
+
+    // LEVEL 2: PULAU SUMATRA
+    {
+        id: 2,
+        regionKey: "sumatra",
+        name: "Level 2: Pulau Sumatra",
+        difficultyLabel: "★★☆☆☆ Menengah",
+        skyTop: "#f77f00",
+        skyBottom: "#fcbf49",
+        topColor: "#d62828",
+        bodyColor: "#4a3525",
+        width: 3150,
+        message: "Menghargai budaya daerah berarti menjaga warisan bangsa.",
+        platforms: [
+            [0, 520, 680, 90, 'ground'],
+            [270, 390, 140, 24, 'floating'],
+            [490, 285, 140, 24, 'floating'],
+            [760, 440, 130, 22, 'moving', 'x', 85, 0.035],
+            [1050, 520, 660, 90, 'ground'],
+            [1210, 380, 140, 24, 'floating'],
+            [1440, 275, 150, 24, 'floating'],
+            [1820, 520, 580, 90, 'ground'],
+            [2000, 370, 130, 24, 'floating'],
+            [2480, 430, 130, 22, 'moving', 'x', 95, 0.04],
+            [2760, 520, 420, 90, 'ground']
+        ],
+        hazards: [
+            [1280, 502, 95, 'water'],
+            [2050, 502, 110, 'thorns']
+        ],
+        enemies: [
+            [390, 480, 240, "INTOLERANCE SHADOW", 2.5, false],
+            [1100, 480, 150, "HOAKS MONSTER", 2.7, false],
+            [1430, 480, 220, "PRASANGKA BEAST", 2.8, false],
+            [2180, 480, 190, "STEREOTYPE PHANTOM", 3.0, false]
+        ],
+        artifacts: [
+            [300, 350, 'coin'], [350, 350, 'coin'],
+            [530, 240, 'artifact', 'Kain Ulos Batak', 'Simbol kehangatan kasih sayang, restu, dan ikatan persaudaraan masyarakat Batak.'],
+            [1250, 340, 'coin'],
+            [1490, 230, 'artifact', 'Songket Minangkabau', 'Tenunan benang emas yang melambangkan kemuliaan adat basandi syarak.'],
+            [2040, 330, 'coin'],
+            [2520, 375, 'artifact', 'Miniatur Rumah Gadang', 'Arsitektur atap bagonjong simbol musyawarah mufakat dan ketangguhan masyarakat Minang.'],
+            [3020, 450, 'fragment']
+        ],
+        npcs: [
+            {
+                x: 610, y: 470, name: "Uni Rina", avatar: "👩🏽‍🦱", clothColor: "#d62828",
+                dialog: {
+                    category: "Misi Sosial: Gotong Royong & Kekompakan",
+                    title: "Latihan Tari Saman Lintas Etnis",
+                    scenario: "Uni Rina melatih kelompok Tari Saman yang anggotanya berasal dari berbagai suku di Sumatra. Beberapa penari kesulitan menyamakan tempo karena perbedaan latar belakang.",
+                    choices: [
+                        {
+                            text: "A. Menyalahkan penari yang belum mahir di depan umum sehingga mereka merasa malu.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Mempermalukan teman bukan cara yang bijak dalam membangun kerja sama tim."
+                        },
+                        {
+                            text: "B. Mengabaikan kesulitan mereka dan menyarankan pembatalan pentas.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Menyerah saat menghadapi perbedaan menghambat tumbuhnya solidaritas."
+                        },
+                        {
+                            text: "C. Mengeluarkan penari yang berasal dari luar daerah agar latihan cepat selesai.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Tindakan diskriminatif tersebut merusak tujuan kebersamaan dalam seni."
+                        },
+                         {
+                            text: "D. Membantu Uni Rina menyemangati tim dan mengajak berlatih bersama dengan sabar.",
+                            bhinnekaPoints: 25,
+                            isPositive: true,
+                            stats: { tolerance: 15, respect: 20, cooperation: 25, knowledge: 15 },
+                            feedback: "Hebat! Tari Saman mengajarkan bahwa kekompakan dalam perbedaan menghasilkan harmoni luar biasa."
+                        }
+                    ]
+                }
+            },
+            {
+                x: 1870, y: 470, name: "Bang Tigor", avatar: "🧔🏽", clothColor: "#1d3557",
+                dialog: {
+                    category: "Tantangan Kolaborasi: Toleransi Beragama",
+                    title: "Festival Budaya Danau Toba",
+                    scenario: "Dalam panitia Festival Danau Toba, jadwal kegiatan berbenturan dengan waktu ibadah sebagian anggota panitia yang berbeda keyakinan.",
+                    choices: [
+                        {
+                            text: "A. Memaksakan jadwal tetap berjalan tanpa memberi waktu ibadah.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Tindakan tersebut mencederai prinsip toleransi dan keadilan."
+                        },
+                        {
+                            text: "B. Mengatur ulang jadwal acara agar semua anggota dapat beribadah dengan tenang sebelum acara dimulai.",
+                            bhinnekaPoints: 25,
+                            isPositive: true,
+                            stats: { tolerance: 25, respect: 20, cooperation: 15, knowledge: 10 },
+                            feedback: "Sangat bijaksana! Menghormati hak beribadah adalah fondasi kerukunan umat beragama."
+                        },
+                        {
+                            text: "C. Menganggap urusan ibadah sebagai hambatan bagi kelancaran acara daerah.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Sila pertama Pancasila menuntut kita menghormati kebebasan beragama setiap orang."
+                        },
+                        {
+                            text: "D. Meminta anggota panitia yang ingin beribadah untuk mengundurkan diri dari kepanitiaan.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Setiap warga negara berhak menjalankan ibadah tanpa kehilangan hak berpartisipasi."
+                        }
+                    ]
+                }
+            }
+        ],
+        museum: {
+            title: "Khazanah Budaya Pulau Sumatra",
+            suku: "Aceh, Batak, Minangkabau, Melayu, Palembang, Lampung",
+            rumahAdat: "Rumah Gadang, Rumah Bolon, Krong Bade, Rumah Limas",
+            pakaianAdat: "Ulos, Bundo Kanduang, Aesan Gede, Tapis Lampung",
+            tarian: "Tari Saman, Tari Tor-Tor, Tari Piring, Tari Zapin",
+            senjata: "Rencong, Piso Surit, Karih",
+            bahasa: "Bahasa Aceh, Bahasa Batak, Bahasa Minang, Bahasa Melayu",
+            makanan: "Rendang, Pempek Palembang, Mie Aceh, Bika Ambon"
+        }
+    },
+
+    // LEVEL 3: PULAU KALIMANTAN
+    {
+        id: 3,
+        regionKey: "kalimantan",
+        name: "Level 3: Pulau Kalimantan",
+        difficultyLabel: "★★★☆☆ Menantang",
+        skyTop: "#1b4332",
+        skyBottom: "#74c69d",
+        topColor: "#40916c",
+        bodyColor: "#3d2b1f",
+        width: 3400,
+        message: "Perbedaan adalah kekuatan dalam kehidupan bersama.",
+        platforms: [
+            [0, 520, 620, 90, 'ground'],
+            [260, 390, 130, 24, 'floating'],
+            [470, 280, 130, 24, 'floating'],
+            [710, 430, 120, 22, 'moving', 'y', 75, 0.045],
+            [930, 380, 120, 22, 'moving', 'x', 70, 0.045],
+            [1180, 520, 680, 90, 'ground'],
+            [1350, 370, 130, 24, 'floating'],
+            [1580, 265, 140, 24, 'floating'],
+            [1960, 420, 120, 22, 'moving', 'x', 85, 0.05],
+            [2240, 520, 1160, 90, 'ground'],
+            [2500, 385, 140, 24, 'floating'],
+            [2760, 275, 140, 24, 'floating']
+        ],
+        hazards: [
+            [1380, 502, 120, 'water'],
+            [2480, 502, 130, 'thorns'],
+            [2820, 502, 120, 'water']
+        ],
+        enemies: [
+            [350, 480, 220, "HOAKS MONSTER", 3.0, false],
+            [1210, 480, 140, "STEREOTYPE PHANTOM", 3.1, true],
+            [1550, 480, 250, "INTOLERANCE SHADOW", 3.2, false],
+            [2300, 480, 150, "PRASANGKA BEAST", 3.3, true],
+            [2960, 480, 220, "HOAKS MONSTER", 3.4, false]
+        ],
+        artifacts: [
+            [290, 350, 'coin'], [500, 240, 'coin'],
+            [745, 310, 'artifact', 'Perisai Talawang Dayak', 'Tameng ukir khas Dayak yang melambangkan perlindungan terhadap sesama dan harmoni alam.'],
+            [1390, 330, 'coin'],
+            [1620, 220, 'artifact', 'Mandau Tradisional', 'Senjata pusaka yang mencerminkan keberanian membela kebenaran dan persaudaraan.'],
+            [2540, 345, 'coin'],
+            [2800, 230, 'artifact', 'Motif Ukir Enggang', 'Burung Enggang dianggap suci sebagai simbol kepemimpinan yang adil dan cinta damai.'],
+            [3260, 450, 'fragment']
+        ],
+        npcs: [
+            {
+                x: 1210, y: 470, name: "Bapak Damang", avatar: "👴🏽", clothColor: "#2d6a4f",
+                dialog: {
+                    category: "Misi Sosial: Filosofi Rumah Betang",
+                    title: "Kerukunan di Bawah Satu Atap",
+                    scenario: "Bapak Damang bercerita bahwa Rumah Betang dihuni puluhan keluarga berbeda agama dan suku yang hidup damai. Namun, hoaks di media sosial mulai memicu kecurigaan warga muda.",
+                    choices: [
+                        {
+                            text: "A. Membantu Bapak Damang mengedukasi warga agar menyaring informasi dan menjaga tradisi musyawarah Rumah Betang.",
+                            bhinnekaPoints: 25,
+                            isPositive: true,
+                            stats: { tolerance: 20, respect: 20, cooperation: 15, knowledge: 20 },
+                            feedback: "Tepat sekali! Nilai Rumah Betang membuktikan keberagaman dapat hidup berdampingan secara damai."
+                        },
+                        {
+                            text: "B. Mengabaikan pesan Bapak Damang dan ikut menyebarkan kabar yang belum pasti kebenarannya.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Hoaks dapat merusak kerukunan yang telah dibangun bertahun-tahun."
+                        },
+                        {
+                            text: "C. Memprovokasi warga muda agar saling mencurigai kelompok yang berbeda keyakinan.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Provokasi dan ujaran kebencian sangat berbahaya bagi keutuhan masyarakat."
+                        },
+                        {
+                            text: "D. Mengusulkan penutupan akses interaksi antarpenghuni agar tidak terjadi konflik.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Menutup komunikasi bukanlah solusi; literasi digital dan dialog adalah kuncinya."
+                        }
+                    ]
+                }
+            },
+            {
+                x: 2280, y: 470, name: "Intan (Banjar)", avatar: "🧕🏽", clothColor: "#ffb703",
+                dialog: {
+                    category: "Tantangan Kolaborasi: Pelestarian Sungai Kapuas",
+                    title: "Aksi Bersih Sungai Lintas Komunitas",
+                    scenario: "Komunitas pemuda Dayak, Banjar, dan Melayu berencana membersihkan tepian Sungai Kapuas bersama-sama, tetapi terkendala pembagian tugas.",
+                    choices: [
+                        {
+                            text: "A. Menolak bekerja sama karena berbeda kelompok komunitas.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Sikap eksklusif menghambat kemajuan bersama."
+                        },
+                        {
+                            text: "B. Bergabung membantu Intan menyusun pembagian kerja yang adil dan bekerja sama demi kelestarian alam.",
+                            bhinnekaPoints: 25,
+                            isPositive: true,
+                            stats: { tolerance: 15, respect: 15, cooperation: 25, knowledge: 15 },
+                            feedback: "Luar biasa! Kepedulian terhadap lingkungan menyatukan seluruh elemen masyarakat."
+                        },
+                        {
+                            text: "C. Membebankan seluruh pekerjaan berat hanya kepada satu komunitas saja.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Kerja sama membutuhkan keadilan dan pembagian tanggung jawab yang setara."
+                        },
+                        {
+                            text: "D. Membubarkan kegiatan karena merasa urusan kebersihan sungai adalah tugas pemerintah semata.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Menjaga kelestarian lingkungan adalah tanggung jawab bersama seluruh warga negara."
+                        }
+                    ]
+                }
+            }
+        ],
+        museum: {
+            title: "Khazanah Budaya Pulau Kalimantan",
+            suku: "Dayak (Ngaju, Iban, Kenyah), Banjar, Kutai, Melayu",
+            rumahAdat: "Rumah Betang, Rumah Lamin, Bubungan Tinggi",
+            pakaianAdat: "King Baba, King Bibinge, Baju Pengantin Bagajah Gamuling",
+            tarian: "Tari Hudoq, Tari Giring-Giring, Tari Baksa Kembang",
+            senjata: "Mandau, Sumpit (Sipet), Perisai Talawang",
+            bahasa: "Bahasa Dayak, Bahasa Banjar, Bahasa Kutai",
+            makanan: "Soto Banjar, Bubur Pedas Sambas, Juhu Singkah"
+        }
+    },
+
+    // LEVEL 4: PULAU SULAWESI
+    {
+        id: 4,
+        regionKey: "sulawesi",
+        name: "Level 4: Pulau Sulawesi",
+        difficultyLabel: "★★★★☆ Sulit",
+        skyTop: "#0077b6",
+        skyBottom: "#90e0ef",
+        topColor: "#0096c7",
+        bodyColor: "#4a3f35",
+        width: 3650,
+        message: "Kerja sama antar kelompok menghasilkan kemajuan.",
+        platforms: [
+            [0, 520, 560, 90, 'ground'],
+            [240, 390, 120, 24, 'floating'],
+            [440, 275, 120, 24, 'floating'],
+            [670, 410, 115, 22, 'moving', 'x', 80, 0.055],
+            [890, 320, 115, 22, 'moving', 'y', 85, 0.055],
+            [1130, 520, 660, 90, 'ground'],
+            [1300, 370, 125, 24, 'floating'],
+            [1520, 260, 125, 24, 'floating'],
+            [1890, 420, 115, 22, 'moving', 'y', 90, 0.06],
+            [2110, 340, 115, 22, 'moving', 'x', 85, 0.06],
+            [2400, 520, 1250, 90, 'ground'],
+            [2680, 380, 135, 24, 'floating'],
+            [2930, 270, 135, 24, 'floating'],
+            [3180, 360, 135, 24, 'floating']
+        ],
+        hazards: [
+            [1320, 502, 135, 'water'],
+            [2660, 502, 140, 'thorns'],
+            [2980, 502, 150, 'water']
+        ],
+        enemies: [
+            [310, 480, 210, "DISKRIMINASI", 3.5, true],
+            [1160, 480, 130, "PRASANGKA BEAST", 3.6, true],
+            [1500, 480, 240, "HOAKS MONSTER", 3.7, false],
+            [2460, 480, 170, "INTOLERANCE SHADOW", 3.8, true],
+            [2820, 480, 140, "STEREOTYPE PHANTOM", 3.8, true],
+            [3160, 480, 240, "DISKRIMINASI", 4.0, false]
+        ],
+        artifacts: [
+            [270, 350, 'coin'], [470, 235, 'coin'],
+            [925, 210, 'artifact', 'Miniatur Perahu Pinisi', 'Warisan Budaya UNESCO dari Bugis-Makassar; simbol keberanian, ketangguhan, dan kerja sama pelaut Nusantara.'],
+            [1335, 330, 'coin'],
+            [1555, 215, 'artifact', 'Ukiran Pa’ssura Tongkonan', 'Seni ukir Toraja yang bermakna kejujuran, keteraturan sosial, dan gotong royong.'],
+            [2715, 340, 'coin'],
+            [2965, 225, 'artifact', 'Songkok Recca (To Bone)', 'Penutup kepala serat lontar berbenang emas simbol martabat dan kearifan lokal Sulawesi Selatan.'],
+            [3510, 450, 'fragment']
+        ],
+        npcs: [
+            {
+                x: 1180, y: 470, name: "Daeng Naba", avatar: "⛵", clothColor: "#0077b6",
+                dialog: {
+                    category: "Misi Sosial: Semangat Sipakatau & Sipakalebbi",
+                    title: "Pelayaran Perahu Pinisi",
+                    scenario: "Daeng Naba menyiapkan pelayaran perahu Pinisi dengan awak kapal dari Bugis, Makassar, Toraja, dan Mandar. Muncul perbedaan pendapat dalam menentukan rute pelayaran.",
+                    choices: [
+                        {
+                            text: "A. Memaksakan pendapat satu kelompok saja tanpa mendengarkan masukan awak kapal lainnya.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Pemaksaan kehendak bertentangan dengan nilai demokrasi Pancasila."
+                        },
+                        {
+                            text: "B. Mengabaikan perdebatan tersebut dan membiarkan awak kapal terpecah.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Tanpa kerja sama, kapal besar tidak akan pernah mencapai tujuan."
+                        },
+                        {
+                            text: "C. Merendahkan kemampuan navigasi awak kapal yang berasal dari wilayah pegunungan.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Stereotip merendahkan orang lain merusak semangat persaudaraan Sipakalebbi."
+                        },
+                        {
+                            text: "D. Membantu Daeng Naba memfasilitasi musyawarah dengan prinsip Sipakatau (saling memanusiakan).",
+                            bhinnekaPoints: 25,
+                            isPositive: true,
+                            stats: { tolerance: 20, respect: 25, cooperation: 20, knowledge: 15 },
+                            feedback: "Sangat tepat! Budaya Sipakatau, Sipakainge, dan Sipakalebbi menjaga keharmonisan dalam perbedaan."
+                        }
+                    ]
+                }
+            },
+            {
+                x: 2450, y: 470, name: "Ne’ Tandi (Toraja)", avatar: "👵🏽", clothColor: "#9b2226",
+                dialog: {
+                    category: "Tantangan Kolaborasi: Anti-Diskriminasi",
+                    title: "Pembangunan Balai Pertemuan Desa",
+                    scenario: "Warga desa membangun balai pertemuan bersama, namun sekelompok kecil warga menolak melibatkan pendatang baru dalam pengambilan keputusan.",
+                    choices: [
+                        {
+                            text: "A. Mengajak seluruh warga memberikan hak suara yang setara bagi semua penduduk tanpa diskriminasi.",
+                            bhinnekaPoints: 25,
+                            isPositive: true,
+                            stats: { tolerance: 25, respect: 20, cooperation: 20, knowledge: 15 },
+                            feedback: "Luar biasa! Kesetaraan hak adalah wujud nyata keadilan sosial bagi seluruh rakyat Indonesia."
+                        },
+                        {
+                            text: "B. Mendukung pembatasan hak suara bagi warga pendatang.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Diskriminasi bertentangan dengan nilai Pancasila dan UUD NRI Tahun 1945."
+                        },
+                        {
+                            text: "C. Membiarkan warga pendatang hanya ikut bekerja fisik tanpa boleh menyampaikan pendapat.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Setiap warga memiliki hak dan kewajiban yang seimbang dalam kehidupan bermasyarakat."
+                        },
+                        {
+                            text: "D. Meminta warga pendatang membangun balai pertemuan sendiri secara terpisah.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Segregasi sosial akan melemahkan persatuan dan kerukunan warga desa."
+                        }
+                    ]
+                }
+            }
+        ],
+        museum: {
+            title: "Khazanah Budaya Pulau Sulawesi",
+            suku: "Bugis, Makassar, Toraja, Mandar, Minahasa, Gorontalo",
+            rumahAdat: "Tongkonan, Balla Lompoa, Walewangko",
+            pakaianAdat: "Baju Bodo, Jas Tutup, Baju Pokko Toraja",
+            tarian: "Tari Pakarena, Tari Pa’gellu, Tari Maengket",
+            senjata: "Badik, Tombak, Keris Makassar",
+            bahasa: "Bahasa Bugis, Bahasa Makassar, Bahasa Toraja, Bahasa Manado",
+            makanan: "Coto Makassar, Konro, Kapurung, Tinutuan"
+        }
+    },
+
+    // LEVEL 5: TANAH PAPUA
+    {
+        id: 5,
+        regionKey: "papua",
+        name: "Level 5: Tanah Papua",
+        difficultyLabel: "★★★★★ Master",
+        skyTop: "#5a189a",
+        skyBottom: "#f72585",
+        topColor: "#3a0ca3",
+        bodyColor: "#3d2c2e",
+        width: 3900,
+        message: "Semua anak bangsa memiliki kedudukan yang sama.",
+        platforms: [
+            [0, 520, 520, 90, 'ground'],
+            [230, 390, 110, 24, 'floating'],
+            [420, 275, 110, 24, 'floating'],
+            [630, 410, 105, 22, 'moving', 'y', 95, 0.065],
+            [840, 300, 105, 22, 'moving', 'x', 90, 0.065],
+            [1070, 380, 105, 22, 'moving', 'y', 95, 0.065],
+            [1300, 520, 680, 90, 'ground'],
+            [1470, 370, 115, 24, 'floating'],
+            [1680, 255, 115, 24, 'floating'],
+            [2070, 430, 105, 22, 'moving', 'x', 95, 0.07],
+            [2310, 330, 105, 22, 'moving', 'y', 100, 0.07],
+            [2560, 520, 1340, 90, 'ground'],
+            [2820, 380, 120, 24, 'floating'],
+            [3050, 265, 120, 24, 'floating'],
+            [3300, 350, 120, 24, 'floating']
+        ],
+        hazards: [
+            [1480, 502, 140, 'thorns'],
+            [2790, 502, 160, 'water'],
+            [3110, 502, 160, 'thorns'],
+            [3450, 502, 140, 'lava']
+        ],
+        enemies: [
+            [290, 480, 200, "STEREOTYPE PHANTOM", 4.0, true],
+            [1330, 480, 120, "DISKRIMINASI", 4.1, true],
+            [1650, 480, 260, "INTOLERANCE SHADOW", 4.2, true],
+            [2600, 480, 160, "HOAKS MONSTER", 4.3, true],
+            [2970, 480, 110, "PRASANGKA BEAST", 4.4, true],
+            [3290, 480, 130, "DISKRIMINASI", 4.5, true],
+            [3610, 480, 150, "INTOLERANCE SHADOW", 4.6, true]
+        ],
+        artifacts: [
+            [260, 350, 'coin'], [450, 235, 'coin'],
+            [875, 220, 'artifact', 'Ukiran Kayu Asmat', 'Seni pahat kelas dunia dari suku Asmat yang melambangkan penghormatan terhadap leluhur dan alam.'],
+            [1505, 330, 'coin'],
+            [1715, 210, 'artifact', 'Mahkota Cenderawasih', 'Burung surga dari Tanah Papua yang melambangkan keindahan dan keluhuran martabat bangsa.'],
+            [2855, 340, 'coin'],
+            [3085, 220, 'artifact', 'Miniatur Rumah Honai', 'Rumah tradisional pegunungan Papua yang hangat, melambangkan persatuan hati dan kesetaraan.'],
+            [3775, 450, 'fragment']
+        ],
+        npcs: [
+            {
+                x: 1340, y: 470, name: "Kaka Yohan", avatar: "🧑🏾", clothColor: "#7209b7",
+                dialog: {
+                    category: "Misi Sosial: Persaudaraan & Kesetaraan",
+                    title: "Tradisi Bakar Batu & Kebersamaan",
+                    scenario: "Kaka Yohan mengadakan tradisi Bakar Batu sebagai ungkapan syukur dan perdamaian yang mengundang pelajar dari seluruh nusantara. Sebagian tamu masih canggung karena stereotip.",
+                    choices: [
+                        {
+                            text: "A. Menyebarkan anggapan keliru tentang adat daerah setempat kepada tamu yang baru datang.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Menyebarkan stereotip negatif hanya memperlebar jarak antarwarga negara."
+                        },
+                        {
+                            text: "B. Mengabaikan ajakan Kaka Yohan dan menjaga jarak dari acara tersebut.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Menutup diri dari perjumpaan budaya membuat pemahaman lintas daerah tidak berkembang."
+                        },
+                        {
+                            text: "C. Membantu Kaka Yohan menyambut seluruh tamu dengan hangat dan menjelaskan makna persaudaraan dalam tradisi Bakar Batu.",
+                            bhinnekaPoints: 25,
+                            isPositive: true,
+                            stats: { tolerance: 25, respect: 25, cooperation: 20, knowledge: 20 },
+                            feedback: "Sempurna! Persaudaraan sejati tumbuh ketika kita menghapus stereotip dan duduk setara sebagai saudara sebangsa."
+                        },
+                        {
+                            text: "D. Mengelompokkan tempat duduk tamu hanya berdasarkan kesamaan asal provinsi.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Tradisi Bakar Batu bertujuan menyatukan semua orang dalam satu lingkaran persaudaraan."
+                        }
+                    ]
+                }
+            },
+            {
+                x: 2610, y: 470, name: "Mama Yohana", avatar: "👩🏾", clothColor: "#f72585",
+                dialog: {
+                    category: "Tantangan Akhir: Keutuhan NKRI",
+                    title: "Menyatukan Kristal Bhinneka",
+                    scenario: "Mama Yohana menjaga altar terakhir Kristal Bhinneka di kaki Pegunungan Jayawijaya. Ia bertanya: 'Apa makna Bhinneka Tunggal Ika bagi masa depan Indonesia?'",
+                    choices: [
+                        {
+                            text: "A. Menyeragamkan seluruh budaya daerah menjadi satu budaya tunggal agar mudah diatur.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Bhinneka Tunggal Ika berarti bersatu dalam keberagaman, bukan menghapus perbedaan."
+                        },
+                        {
+                            text: "B. Mengutamakan kepentingan daerah sendiri di atas kepentingan persatuan nasional.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Etnosentrisme dan sikap kedaerahan sempit dapat mengancam keutuhan NKRI"
+                        },
+                        {
+                            text: "C. Menganggap perbedaan budaya sebagai penghambat kemajuan bangsa.",
+                            bhinnekaPoints: 0,
+                            isPositive: false,
+                            stats: { tolerance: 0, respect: 0, cooperation: 0, knowledge: 0 },
+                            feedback: "Keberagaman justru merupakan modal sosial dan kekayaan terbesar bangsa Indonesia."
+                        },
+                        {
+                            text: "D. Menjaga persatuan dengan menghormati martabat setiap warga negara secara setara dari Sabang sampai Merauke.",
+                            bhinnekaPoints: 30,
+                            isPositive: true,
+                            stats: { tolerance: 25, respect: 25, cooperation: 25, knowledge: 25 },
+                            feedback: "Luar biasa! Kamu telah menghayati nilai luhur Pancasila dan siap memulihkan Kristal Bhinneka!"
+                        }
+                    ]
+                }
+            }
+        ],
+        museum: {
+            title: "Khazanah Budaya Tanah Papua",
+            suku: "Asmat, Dani, Biak, Sentani, Kamoro, Arfak",
+            rumahAdat: "Honai, Kariwari, Rumah Kaki Seribu",
+            pakaianAdat: "Koteka, Rok Rumbai, Noken (Tas Rajut UNESCO)",
+            tarian: "Tari Yospan, Tari Perang Papua, Tari Musyoh",
+            senjata: "Busur dan Panah, Tombak, Pisau Belati Tulang",
+            bahasa: "Lebih dari 270 Bahasa Daerah (Biak, Dani, Sentani, Asmat)",
+            makanan: "Papeda, Ikan Kuah Kuning, Udang Selingkuh, Sagu Lempeng"
+        }
+    }
+];
+
+// ============================================================================
+// 13. CLASS GAME (Engine Utama)
+// ============================================================================
+class Game {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+
+        this.state = 'SPLASH';
+        this.currentLevelIndex = 0;
+
+        this.score = 0;
+        this.coins = 0;
+        this.bhinnekaPoints = 0;
+        this.lives = 3;
+        this.fragments = 0;
+        this.npcSavedCount = 0;
+
+        this.toleranceScore = 0;
+        this.respectScore = 0;
+        this.cooperationScore = 0;
+        this.diversityKnowledgeScore = 0;
+
+        this.keys = {};
+        this.particles = [];
+        this.toastTimer = null;
+
+        this.camera = new Camera();
+        this.player = new Player(80, 400);
+        this.dialogueSystem = new DialogueSystem(this);
+        this.museum = new Museum(this);
+        this.level = null;
+
+        this.bindEvents();
+        this.startSplashSequence();
+
+        this.loop = this.loop.bind(this);
+        requestAnimationFrame(this.loop);
+    }
+
+    startSplashSequence() {
+        setTimeout(() => {
+            if (this.state === 'SPLASH') {
+                this.state = 'MENU';
+                this.showOverlay('screen-menu');
+            }
+        }, 4000);
+    }
+
+    bindEvents() {
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+
+            if (e.code === 'Escape') {
+                if (this.state === 'PLAYING') this.pauseGame();
+                else if (this.state === 'PAUSED') this.resumeGame();
+            }
+
+            if (e.code === 'Space' && !this.keys['Space'] && this.state === 'PLAYING') {
+                if (this.player.jump()) {
+                    this.spawnParticles(this.player.x + 18, this.player.y + 50, '#ffffff', 8);
+                }
+            }
+            this.keys[e.code] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            this.keys[e.code] = false;
+        });
+
+        // 3 Menu Utama pada Tampilan Depan
+        document.getElementById('btn-start').onclick = () => this.startNewGame(0);
+        document.getElementById('btn-how').onclick = () => this.showOverlay('screen-how');
+        document.getElementById('btn-exit').onclick = () => this.showOverlay('screen-exit');
+
+        // Navigasi Sub-menu
+        document.getElementById('btn-how-back').onclick = () => this.showOverlay('screen-menu');
+        document.getElementById('btn-exit-cancel').onclick = () => this.showOverlay('screen-menu');
+        document.getElementById('btn-exit-confirm').onclick = () => {
+            window.close();
+            document.getElementById('screen-exit').innerHTML = `
+                <div class="card" style="max-width: 500px;">
+                    <h1>🇮🇩 Sampai Jumpa!</h1>
+                    <div class="subtitle">Bhinneka Tunggal Ika — Tan Hana Dharma Mangrwa</div>
+                    <p>Sesi permainan telah selesai. Anda dapat menutup tab browser ini atau memuat ulang halaman untuk bermain kembali.</p>
+                    <div class="btn-group">
+                        <button class="btn" onclick="location.reload()">🔄 Buka Kembali Permainan</button>
+                    </div>
+                </div>
+                <div class="dev-footer">Dikembangkan oleh: GUPRAN SYEH, S.Pd. | PPKn SMA — Sulawesi Selatan | © 2026</div>
+            `;
+        };
+
+        document.getElementById('btn-hud-pause').onclick = () => this.pauseGame();
+        document.getElementById('btn-resume').onclick = () => this.resumeGame();
+        document.getElementById('btn-restart-level').onclick = () => {
+            this.showOverlay(null);
+            this.loadLevel(this.currentLevelIndex);
+            this.state = 'PLAYING';
+        };
+        document.getElementById('btn-pause-menu').onclick = () => this.returnToMainMenu();
+
+        document.getElementById('btn-dialog-next').onclick = () => this.dialogueSystem.close();
+
+        document.getElementById('btn-gameover-retry').onclick = () => {
+            this.lives = 3;
+            this.showOverlay(null);
+            document.getElementById('hud').classList.remove('hidden');
+            document.getElementById('mobile-controls').classList.remove('hidden');
+            this.loadLevel(this.currentLevelIndex);
+            this.state = 'PLAYING';
+        };
+        document.getElementById('btn-gameover-menu').onclick = () => this.returnToMainMenu();
+
+        document.getElementById('btn-win-replay').onclick = () => this.startNewGame(0);
+        document.getElementById('btn-win-menu').onclick = () => this.returnToMainMenu();
+
+        // Kontrol Sentuh (Mobile Touch Controls)
+        const bindTouchHold = (elementId, keyCode) => {
+            const btn = document.getElementById(elementId);
+            if (!btn) return;
+
+            const press = (e) => {
+                e.preventDefault();
+                if (this.state === 'PLAYING') {
+                    this.keys[keyCode] = true;
+                    btn.classList.add('pressed');
+                }
+            };
+
+            const release = (e) => {
+                e.preventDefault();
+                this.keys[keyCode] = false;
+                btn.classList.remove('pressed');
+            };
+
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('touchcancel', release, { passive: false });
+        };
+
+        bindTouchHold('btn-touch-left', 'ArrowLeft');
+        bindTouchHold('btn-touch-right', 'ArrowRight');
+
+        const jumpBtn = document.getElementById('btn-touch-jump');
+        if (jumpBtn) {
+            jumpBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (this.state === 'PLAYING') {
+                    jumpBtn.classList.add('pressed');
+                    if (this.player.jump()) {
+                        this.spawnParticles(this.player.x + 18, this.player.y + 50, '#ffffff', 8);
+                    }
+                }
+            }, { passive: false });
+
+            jumpBtn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                jumpBtn.classList.remove('pressed');
+            }, { passive: false });
+        }
+    }
+
+    showOverlay(screenId) {
+        const allScreens = [
+            'screen-splash', 'screen-menu', 'screen-how', 'screen-exit',
+            'screen-pause', 'screen-dialog', 'screen-museum', 'screen-gameover', 'screen-win'
+        ];
+        allScreens.forEach(id => document.getElementById(id).classList.add('hidden'));
+        if (screenId) {
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+    }
+
+    returnToMainMenu() {
+        this.state = 'MENU';
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('mobile-controls').classList.add('hidden');
+        this.showOverlay('screen-menu');
+    }
+
+    pauseGame() {
+        if (this.state !== 'PLAYING') return;
+        this.state = 'PAUSED';
+        this.keys = {};
+        this.showOverlay('screen-pause');
+    }
+
+    resumeGame() {
+        if (this.state !== 'PAUSED') return;
+        this.showOverlay(null);
+        this.state = 'PLAYING';
+    }
+
+    transitionEffect(callback) {
+        const curtain = document.getElementById('fade-curtain');
+        curtain.style.opacity = '1';
+        setTimeout(() => {
+            callback();
+            curtain.style.opacity = '0';
+        }, 420);
+    }
+
+    showToast(text) {
+        const toast = document.getElementById('toast');
+        toast.textContent = text;
+        toast.style.opacity = '1';
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => {
+            toast.style.opacity = '0';
+        }, 4000);
+    }
+
+    startNewGame(startLevelIdx = 0) {
+        this.currentLevelIndex = startLevelIdx;
+        this.score = 0;
+        this.coins = 0;
+        this.bhinnekaPoints = 0;
+        this.lives = 3;
+        this.fragments = startLevelIdx;
+        this.npcSavedCount = 0;
+
+        this.toleranceScore = 0;
+        this.respectScore = 0;
+        this.cooperationScore = 0;
+        this.diversityKnowledgeScore = 0;
+
+        // Otomatis Fullscreen & Kunci Landscape saat dimainkan di ponsel
+        const wrapper = document.getElementById('game-wrapper');
+        if (window.innerWidth <= 920 && wrapper.requestFullscreen) {
+            wrapper.requestFullscreen().then(() => {
+                if (screen.orientation && screen.orientation.lock) {
+                    screen.orientation.lock('landscape').catch(() => {});
+                }
+            }).catch(() => {});
+        }
+
+        this.transitionEffect(() => {
+            this.showOverlay(null);
+            document.getElementById('hud').classList.remove('hidden');
+            document.getElementById('mobile-controls').classList.remove('hidden');
+            this.loadLevel(startLevelIdx);
+            this.state = 'PLAYING';
+        });
+    }
+
+    loadLevel(index) {
+        this.level = new Level(LEVELS_DATA[index]);
+        this.player.reset(80, 400);
+        this.camera.reset();
+        this.particles = [];
+        this.updateHUD();
+        this.showToast(`${this.level.name} [${this.level.difficultyLabel}] — "${this.level.data.message}"`);
+    }
+
+    updateHUD() {
+        document.getElementById('hud-lives').textContent = this.lives;
+        document.getElementById('hud-coins').textContent = this.coins;
+        document.getElementById('hud-bhinneka').textContent = this.bhinnekaPoints;
+        document.getElementById('hud-level').textContent = this.level ? `${this.level.name} (${this.level.difficultyLabel.split(' ')[1]})` : '';
+        document.getElementById('hud-fragments').textContent = `${this.fragments}/5`;
+        document.getElementById('hud-score').textContent = this.score;
+    }
+
+    spawnParticles(x, y, color, count = 16) {
+        for (let i = 0; i < count; i++) {
+            this.particles.push(new Particle(x, y, color));
+        }
+    }
+
+    damagePlayer(reason) {
+        if (this.player.invulnerableTimer > 0) return;
+
+        this.lives--;
+        this.player.invulnerableTimer = 80;
+        this.spawnParticles(this.player.x + 18, this.player.y + 25, '#d90429', 22);
+        this.updateHUD();
+
+        if (this.lives <= 0) {
+            this.state = 'GAMEOVER';
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('mobile-controls').classList.add('hidden');
+            document.getElementById('gameover-reason').textContent = reason;
+            document.getElementById('gameover-score').textContent = this.score;
+            document.getElementById('gameover-bhinneka').textContent = this.bhinnekaPoints;
+            this.showOverlay('screen-gameover');
+        } else {
+            this.showToast(`⚠️ ${reason} (-1 Nyawa)`);
+            this.player.vy = -8.5;
+        }
+    }
+
+    showVictoryScreen() {
+        this.state = 'WIN';
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('mobile-controls').classList.add('hidden');
+
+        document.getElementById('stat-tolerance').textContent = this.toleranceScore;
+        document.getElementById('stat-respect').textContent = this.respectScore;
+        document.getElementById('stat-cooperation').textContent = this.cooperationScore;
+        document.getElementById('stat-knowledge').textContent = this.diversityKnowledgeScore;
+        document.getElementById('win-score').textContent = this.score;
+        document.getElementById('win-bhinneka').textContent = this.bhinnekaPoints;
+
+        const totalCharacterIndex = this.toleranceScore + this.respectScore + this.cooperationScore + this.diversityKnowledgeScore;
+        let predicate = "Pelajar Cinta Tanah Air";
+        if (totalCharacterIndex >= 350 && this.npcSavedCount >= 8) {
+            predicate = "Mahaputra Bhinneka Tunggal Ika (Teladan Nasional)";
+        } else if (totalCharacterIndex >= 220) {
+            predicate = "Duta Toleransi & Persatuan Nusantara";
+        }
+
+        document.getElementById('win-predicate').textContent = predicate;
+        this.showOverlay('screen-win');
+    }
+
+    update() {
+        if (this.state !== 'PLAYING') return;
+
+        for (let plat of this.level.platforms) {
+            plat.update();
+        }
+
+        this.player.update(this.keys, this.level.platforms);
+        this.camera.follow(this.player, this.level.width);
+
+        if (this.player.y > CONFIG.HEIGHT + 40) {
+            this.lives--;
+            this.updateHUD();
+            if (this.lives <= 0) {
+                this.damagePlayer("Nusa terjatuh ke jurang saat menjelajahi medan Nusantara.");
+                return;
+            } else {
+                this.player.reset(80, 400);
+                this.camera.reset();
+                this.showToast("Nusa terjatuh! Kembali ke titik awal pulau (-1 Nyawa).");
+            }
+        }
+
+        for (let haz of this.level.hazards) {
+            haz.update();
+            if (this.player.checkCollision(haz)) {
+                this.damagePlayer("Terkena rintangan medan alam yang berbahaya!");
+            }
+        }
+
+        for (let npc of this.level.npcs) {
+            npc.update();
+            if (!npc.completed && this.player.checkCollision(npc)) {
+                this.dialogueSystem.open(npc);
+                return;
+            }
+        }
+
+        for (let enemy of this.level.enemies) {
+            if (!enemy.alive) continue;
+            enemy.update();
+
+            if (this.player.checkCollision(enemy)) {
+                const isStomping = this.player.vy > 0 && (this.player.y + this.player.height - this.player.vy) <= enemy.y + 18;
+                if (isStomping) {
+                    enemy.alive = false;
+                    this.player.vy = -10.5;
+                    this.score += 120;
+                    this.bhinnekaPoints += 5;
+                    this.toleranceScore += 5;
+                    this.spawnParticles(enemy.x + 22, enemy.y + 20, '#9d4edd', 24);
+                    this.showToast(`💥 Mengalahkan ${enemy.typeName}! (+5 Poin Kebhinnekaan)`);
+                    this.updateHUD();
+                } else {
+                    this.damagePlayer(`Terkena pengaruh ${enemy.typeName}!`);
+                }
+            }
+        }
+
+        for (let item of this.level.artifacts) {
+            item.update();
+            if (item.collected) continue;
+
+            if (this.player.checkCollision(item)) {
+                item.collected = true;
+
+                if (item.type === 'coin') {
+                    this.coins++;
+                    this.score += 25;
+                    this.spawnParticles(item.x + 13, item.y + 13, '#ffb703', 10);
+                    this.updateHUD();
+                } 
+                else if (item.type === 'artifact') {
+                    this.score += 150;
+                    this.bhinnekaPoints += 10;
+                    this.diversityKnowledgeScore += 15;
+                    this.respectScore += 10;
+                    this.spawnParticles(item.x + 17, item.y + 17, '#d90429', 24);
+                    this.showToast(`🏺 Artefak Budaya: ${item.name} — ${item.description}`);
+                    this.updateHUD();
+                } 
+                else if (item.type === 'fragment') {
+                    this.fragments = Math.min(5, this.fragments + 1);
+                    this.score += 300;
+                    this.bhinnekaPoints += 15;
+                    this.spawnParticles(item.x + 21, item.y + 25, '#00bbf9', 36);
+                    this.updateHUD();
+
+                    this.museum.open(this.level.data, () => {
+                        if (this.currentLevelIndex + 1 < LEVELS_DATA.length) {
+                            this.currentLevelIndex++;
+                            this.transitionEffect(() => {
+                                this.loadLevel(this.currentLevelIndex);
+                                this.state = 'PLAYING';
+                            });
+                        } else {
+                            this.showVictoryScreen();
+                        }
+                    });
+                    return;
+                }
+            }
+        }
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            this.particles[i].update();
+            if (this.particles[i].alpha <= 0) this.particles.splice(i, 1);
+        }
+    }
+
+    draw() {
+        this.ctx.clearRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+        if (!this.level) return;
+
+        this.level.drawBackground(this.ctx, this.camera.x);
+
+        for (let plat of this.level.platforms) plat.draw(this.ctx, this.camera.x);
+        for (let haz of this.level.hazards) haz.draw(this.ctx, this.camera.x);
+        for (let item of this.level.artifacts) item.draw(this.ctx, this.camera.x);
+        for (let npc of this.level.npcs) npc.draw(this.ctx, this.camera.x);
+        for (let enemy of this.level.enemies) enemy.draw(this.ctx, this.camera.x);
+
+        this.player.draw(this.ctx, this.camera.x);
+
+        for (let p of this.particles) p.draw(this.ctx, this.camera.x);
+    }
+
+    loop() {
+        this.update();
+        this.draw();
+        requestAnimationFrame(this.loop);
+    }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    new Game();
+});
+</script>
+</body>
+</html>
