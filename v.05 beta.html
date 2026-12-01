@@ -70,6 +70,54 @@
             }
         }
 
+        @media (max-width: 920px) and (orientation: landscape) {
+            #hud {
+                display: grid;
+                grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+                grid-template-areas:
+                    "level level"
+                    "left right";
+                gap: 4px 8px;
+                padding: 6px 8px;
+                align-items: center;
+            }
+
+            #hud > .hud-group:first-child {
+                grid-area: left;
+                min-width: 0;
+                flex-wrap: nowrap;
+                gap: 4px;
+            }
+
+            #hud > .hud-level-pill {
+                grid-area: level;
+                justify-self: center;
+                padding: 3px 8px;
+                font-size: 0.68rem;
+                white-space: nowrap;
+            }
+
+            #hud > .hud-group:last-child {
+                grid-area: right;
+                min-width: 0;
+                flex-wrap: nowrap;
+                justify-content: flex-end;
+                gap: 4px;
+            }
+
+            #hud .hud-badge {
+                padding: 4px 5px;
+                gap: 2px;
+                font-size: 0.62rem;
+                white-space: nowrap;
+            }
+
+            #hud .hud-btn-pause {
+                flex: none;
+                padding: 4px 7px;
+            }
+        }
+
         /* Peringatan Putar Layar (Saat HP Berdiri / Portrait) */
         #rotate-warning {
             display: none;
@@ -789,6 +837,7 @@
         <div class="hud-group">
             <div class="hud-badge">💎 Kristal: <span id="hud-fragments">0/5</span></div>
             <div class="hud-badge">⭐ Score: <span id="hud-score">0</span></div>
+            <button class="hud-btn-pause hidden" id="btn-hud-fullscreen" type="button" aria-label="Kembali ke layar penuh" title="Kembali ke layar penuh">⛶</button>
             <button class="hud-btn-pause" id="btn-hud-pause" title="Pause (ESC)">⏸</button>
         </div>
     </div>
@@ -805,12 +854,12 @@
 
     <!-- Kontrol Navigasi Sentuh untuk Ponsel -->
     <div id="mobile-controls" class="hidden">
-        <div class="touch-group">
-            <button class="touch-btn touch-btn-jump" id="btn-touch-jump" aria-label="Lompat">LOMPAT</button>
-        </div>
         <div class="touch-group touch-direction-group">
             <button class="touch-btn" id="btn-touch-left" aria-label="Kiri">◀</button>
             <button class="touch-btn" id="btn-touch-right" aria-label="Kanan">▶</button>
+        </div>
+        <div class="touch-group">
+            <button class="touch-btn touch-btn-jump" id="btn-touch-jump" aria-label="Lompat">LOMPAT</button>
         </div>
     </div>
 
@@ -1687,6 +1736,7 @@ class DialogueSystem {
     close() {
         this.game.showOverlay(null);
         this.game.state = 'PLAYING';
+        this.game.updateFullscreenButton();
         if (this.pendingToast) {
             this.game.showToast(this.pendingToast);
             this.pendingToast = null;
@@ -2642,6 +2692,7 @@ class Game {
                         viewport ? viewport.width : window.innerWidth,
                         viewport ? viewport.height : window.innerHeight
                     );
+                    this.updateFullscreenButton();
                 });
             });
         };
@@ -2668,6 +2719,35 @@ class Game {
         const scale = Math.min(width / this.canvas.width, height / this.canvas.height, 1);
         this.wrapper.style.width = `${this.canvas.width * scale}px`;
         this.wrapper.style.height = `${this.canvas.height * scale}px`;
+    }
+
+    updateFullscreenButton() {
+        const button = document.getElementById('btn-hud-fullscreen');
+        const isMobile = window.innerWidth <= 920 || window.matchMedia('(pointer: coarse)').matches;
+        const canRequestFullscreen = typeof this.wrapper.requestFullscreen === 'function';
+        button.classList.toggle('hidden', !isMobile || !canRequestFullscreen || this.state !== 'PLAYING' || Boolean(document.fullscreenElement));
+    }
+
+    requestGameFullscreen() {
+        if (typeof this.wrapper.requestFullscreen !== 'function') {
+            this.showToast('Layar penuh tidak didukung; permainan tetap menyesuaikan layar.');
+            return;
+        }
+
+        const handleFailure = () => {
+            this.showToast('Browser belum mengizinkan layar penuh. Permainan tetap menyesuaikan layar.');
+            this.updateFullscreenButton();
+        };
+
+        try {
+            this.wrapper.requestFullscreen().then(() => {
+                if (screen.orientation && screen.orientation.lock) {
+                    screen.orientation.lock('landscape').catch(() => {});
+                }
+            }).catch(handleFailure);
+        } catch {
+            handleFailure();
+        }
     }
 
     startSplashSequence() {
@@ -2726,11 +2806,13 @@ class Game {
         };
 
         document.getElementById('btn-hud-pause').onclick = () => this.pauseGame();
+        document.getElementById('btn-hud-fullscreen').onclick = () => this.requestGameFullscreen();
         document.getElementById('btn-resume').onclick = () => this.resumeGame();
         document.getElementById('btn-restart-level').onclick = () => {
             this.showOverlay(null);
             this.loadLevel(this.currentLevelIndex);
             this.state = 'PLAYING';
+            this.updateFullscreenButton();
         };
         document.getElementById('btn-pause-menu').onclick = () => this.returnToMainMenu();
 
@@ -2743,6 +2825,7 @@ class Game {
             document.getElementById('mobile-controls').classList.remove('hidden');
             this.loadLevel(this.currentLevelIndex);
             this.state = 'PLAYING';
+            this.updateFullscreenButton();
         };
         document.getElementById('btn-gameover-menu').onclick = () => this.returnToMainMenu();
 
@@ -2824,6 +2907,7 @@ class Game {
         if (this.state !== 'PAUSED') return;
         this.showOverlay(null);
         this.state = 'PLAYING';
+        this.updateFullscreenButton();
     }
 
     transitionEffect(callback) {
@@ -2859,14 +2943,9 @@ class Game {
         this.cooperationScore = 0;
         this.diversityKnowledgeScore = 0;
 
-        // Otomatis Fullscreen & Kunci Landscape saat dimainkan di ponsel
-        const wrapper = this.wrapper;
-        if (window.innerWidth <= 920 && wrapper.requestFullscreen) {
-            wrapper.requestFullscreen().then(() => {
-                if (screen.orientation && screen.orientation.lock) {
-                    screen.orientation.lock('landscape').catch(() => {});
-                }
-            }).catch(() => {});
+        // Request fullscreen in the start gesture; offer a tap-to-reenter fallback later.
+        if (window.innerWidth <= 920 && this.wrapper.requestFullscreen) {
+            this.requestGameFullscreen();
         }
 
         this.transitionEffect(() => {
@@ -2875,6 +2954,7 @@ class Game {
             document.getElementById('mobile-controls').classList.remove('hidden');
             this.loadLevel(startLevelIdx);
             this.state = 'PLAYING';
+            this.updateFullscreenButton();
         });
     }
 
